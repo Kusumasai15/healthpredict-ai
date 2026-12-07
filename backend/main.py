@@ -1,10 +1,11 @@
 import json
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -12,14 +13,19 @@ from pydantic import BaseModel, EmailStr, Field
 
 from .db.database import get_db_connection, init_schema
 from .ml.predict import predict_with_shap
-from .ml.train import ARTIFACT_DIR, train_all
+from .ml.train import ARTIFACT_DIR, CARDIO_METADATA, DIABETES_METADATA, train_all
 import joblib
 
 load_dotenv()
 
-JWT_SECRET = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET", "dev-change-this-secret-in-production")
+JWT_SECRET = (
+    os.getenv("SECRET_KEY")
+    or os.getenv("JWT_SECRET")
+    or secrets.token_hex(32)
+)
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 7)))
+SESSION_COOKIE_NAME = "hp_session"
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 app = FastAPI(title="HealthPredict AI API", version="1.0.0")
@@ -36,12 +42,25 @@ app.add_middleware(
 )
 
 
+def _load_or_train_bundle(condition: str) -> dict:
+    path = ARTIFACT_DIR / f"{condition}_bundle.joblib"
+    if not path.exists():
+        train_all()
+    bundle = joblib.load(path)
+    if "metadata" not in bundle:
+        train_all()
+        bundle = joblib.load(path)
+    return bundle
+
+
 @app.on_event("startup")
 def on_startup():
-    if os.getenv("DATABASE_URL"):
-        init_schema()
-    if not (ARTIFACT_DIR / "diabetes_bundle.joblib").exists():
+    if not (ARTIFACT_DIR / "diabetes_bundle.joblib").exists() or not (
+        ARTIFACT_DIR / "cardiovascular_bundle.joblib"
+    ).exists():
         train_all()
+    if os.getenv("DATABASE_URL"):
+        init_schema(pwd_context.hash("ClinicalDemo2026!"))
 
 
 class RegisterPayload(BaseModel):
@@ -94,10 +113,52 @@ def create_access_token(user: dict) -> str:
     )
 
 
-def get_current_user(authorization: Optional[str] = Header(default=None)) -> dict:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
-    token = authorization.split("Bearer ", 1)[1].strip()
+def _set_session_cookie(request: Request, response: Response, token: str) -> None:
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        or os.getenv("RENDER", "").lower() == "true"
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        max_age=EXPIRE_MINUTES * 60,
+        path="/",
+        secure=is_https,
+        samesite="none" if is_https else "lax",
+    )
+
+
+def _extract_token(
+    authorization: Optional[str] = Header(default=None),
+    hp_session: Optional[str] = Cookie(default=None),
+) -> Optional[str]:
+    if authorization and authorization.startswith("Bearer "):
+        return authorization.split("Bearer ", 1)[1].strip()
+    return hp_session
+
+
+def get_optional_user(
+    authorization: Optional[str] = Header(default=None),
+    hp_session: Optional[str] = Cookie(default=None),
+) -> Optional[dict]:
+    token = _extract_token(authorization, hp_session)
+    if not token:
+        return None
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+    except JWTError:
+        return None
+
+
+def get_current_user(
+    authorization: Optional[str] = Header(default=None),
+    hp_session: Optional[str] = Cookie(default=None),
+) -> dict:
+    token = _extract_token(authorization, hp_session)
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authentication token")
     try:
         return jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
     except JWTError:
@@ -146,8 +207,44 @@ def format_prediction_row(row: dict) -> dict:
     }
 
 
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/api/public/overview")
+def public_overview():
+    diabetes = _load_or_train_bundle("diabetes")
+    cardio = _load_or_train_bundle("cardiovascular")
+
+    def summarize(bundle: dict, default_meta: dict) -> dict:
+        meta = bundle.get("metadata", default_meta)
+        selected = next(
+            (e for e in bundle["evaluations"] if e.get("isSelected")),
+            bundle["evaluations"][0],
+        )
+        return {
+            "condition": bundle["condition"],
+            "title": meta["title"],
+            "datasetName": meta["datasetName"],
+            "totalRows": meta.get("totalRows", 0),
+            "selectedAlgorithm": selected["algorithmName"],
+            "rocAuc": selected["rocAuc"],
+            "f1Score": selected["f1Score"],
+            "brierScore": selected["brierScore"],
+        }
+
+    return {
+        "trainedAt": diabetes.get("trained_at", datetime.now(timezone.utc).isoformat()),
+        "conditions": [
+            summarize(diabetes, DIABETES_METADATA),
+            summarize(cardio, CARDIO_METADATA),
+        ],
+    }
+
+
 @app.post("/api/auth/register", status_code=201)
-def register(payload: RegisterPayload):
+def register(payload: RegisterPayload, request: Request, response: Response):
     if payload.confirmPassword is not None and payload.confirmPassword != payload.password:
         raise HTTPException(status_code=400, detail="Passwords do not match.")
     email = payload.email.lower()
@@ -164,6 +261,7 @@ def register(payload: RegisterPayload):
             user = cur.fetchone()
             log_audit(cur, user["id"], "USER_REGISTERED", "user", {"role": user["role"]})
     token = create_access_token(user)
+    _set_session_cookie(request, response, token)
     return {
         "user": {"id": user["id"], "fullName": user["full_name"], "email": user["email"], "role": user["role"]},
         "token": token,
@@ -171,7 +269,7 @@ def register(payload: RegisterPayload):
 
 
 @app.post("/api/auth/login")
-def login(payload: LoginPayload):
+def login(payload: LoginPayload, request: Request, response: Response):
     email = payload.email.lower()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -181,14 +279,23 @@ def login(payload: LoginPayload):
                 raise HTTPException(status_code=401, detail="Invalid email or password")
             log_audit(cur, user["id"], "USER_SIGNED_IN", "session", {"role": user["role"]})
     token = create_access_token(user)
+    _set_session_cookie(request, response, token)
     return {
         "user": {"id": user["id"], "fullName": user["full_name"], "email": user["email"], "role": user["role"]},
         "token": token,
     }
 
 
+@app.post("/api/auth/logout")
+def logout(response: Response):
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return {"ok": True}
+
+
 @app.get("/api/auth/me")
-def get_me(user: dict = Depends(get_current_user)):
+def get_me(user: Optional[dict] = Depends(get_optional_user)):
+    if not user:
+        return {"user": None}
     return {
         "user": {
             "id": user["userId"],
@@ -208,7 +315,7 @@ def _execute_prediction(condition: str, payload: AssessmentPayload, user: dict):
 
     raw_map = (
         {
-            "pregnancies": payload.pregnancies,
+            "pregnancies": payload.pregnancies if payload.pregnancies is not None else (0.0 if payload.gender == "male" else None),
             "glucose": payload.glucose,
             "blood_pressure": payload.bloodPressure,
             "skin_thickness": payload.skinThickness,
@@ -224,7 +331,7 @@ def _execute_prediction(condition: str, payload: AssessmentPayload, user: dict):
             "cp": payload.chestPainType,
             "trestbps": payload.bloodPressure,
             "chol": payload.cholesterol,
-            "fbs": 1.0 if (payload.glucose and payload.glucose > 120) else 0.0,
+            "fbs": None if payload.glucose is None else (1.0 if payload.glucose > 120 else 0.0),
             "restecg": payload.restingEcg,
             "thalach": payload.maxHeartRate,
             "exang": payload.exerciseAngina,
@@ -255,7 +362,6 @@ def _execute_prediction(condition: str, payload: AssessmentPayload, user: dict):
                 ),
             )
             record_id = cur.fetchone()["id"]
-            summary = f"Estimated {result['riskCategory']} ({result['probability'] * 100:.1f}%)."
             cur.execute(
                 """INSERT INTO predictions (user_id, health_record_id, condition_type, algorithm_used, algorithm_name,
                    risk_probability, base_probability, risk_category, shap_attributions_json, summary_explanation)
@@ -265,12 +371,12 @@ def _execute_prediction(condition: str, payload: AssessmentPayload, user: dict):
                     record_id,
                     condition,
                     result["algorithm"],
-                    result["algorithm"].replace("_", " ").title(),
+                    result["algorithmName"],
                     result["probability"],
                     result["baseProbability"],
                     result["riskCategory"],
                     json.dumps(result["attributions"]),
-                    summary,
+                    result["summaryExplanation"],
                 ),
             )
             pred_row = cur.fetchone()
@@ -303,6 +409,7 @@ def run_cardio_prediction(payload: AssessmentPayload, user: dict = Depends(get_c
     return _execute_prediction("cardiovascular", payload, user)
 
 
+@app.get("/api/dashboard")
 @app.get("/api/dashboard/summary")
 def dashboard_summary(user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
@@ -312,7 +419,7 @@ def dashboard_summary(user: dict = Depends(get_current_user)):
                    FROM predictions p
                    JOIN health_records hr ON hr.id = p.health_record_id
                    WHERE p.user_id = %s
-                   ORDER BY p.created_at DESC""",
+                   ORDER BY p.created_at DESC, p.id DESC""",
                 (user["userId"],),
             )
             rows = cur.fetchall()
@@ -346,7 +453,7 @@ def list_predictions(user: dict = Depends(get_current_user)):
                    FROM predictions p
                    JOIN health_records hr ON hr.id = p.health_record_id
                    WHERE p.user_id = %s
-                   ORDER BY p.created_at DESC""",
+                   ORDER BY p.created_at DESC, p.id DESC""",
                 (user["userId"],),
             )
             rows = cur.fetchall()
@@ -374,10 +481,17 @@ def get_prediction(prediction_id: int, user: dict = Depends(get_current_user)):
 def delete_prediction(prediction_id: int, user: dict = Depends(get_current_user)):
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM predictions WHERE user_id = %s AND id = %s RETURNING id", (user["userId"], prediction_id))
+            cur.execute(
+                "DELETE FROM predictions WHERE user_id = %s AND id = %s RETURNING id, health_record_id",
+                (user["userId"], prediction_id),
+            )
             deleted = cur.fetchone()
             if not deleted:
                 raise HTTPException(status_code=404, detail="Prediction record not found")
+            cur.execute(
+                "DELETE FROM health_records WHERE user_id = %s AND id = %s",
+                (user["userId"], deleted["health_record_id"]),
+            )
             log_audit(cur, user["userId"], "ASSESSMENT_DELETED", "prediction", {"predictionId": prediction_id})
     return {"ok": True}
 
@@ -385,8 +499,8 @@ def delete_prediction(prediction_id: int, user: dict = Depends(get_current_user)
 @app.get("/api/admin/summary")
 @app.get("/api/admin/metrics")
 def admin_summary(_admin: dict = Depends(require_admin)):
-    diabetes = joblib.load(ARTIFACT_DIR / "diabetes_bundle.joblib")
-    cardio = joblib.load(ARTIFACT_DIR / "cardiovascular_bundle.joblib")
+    diabetes = _load_or_train_bundle("diabetes")
+    cardio = _load_or_train_bundle("cardiovascular")
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) AS cnt FROM users")
@@ -397,19 +511,28 @@ def admin_summary(_admin: dict = Depends(require_admin)):
             cond_rows = cur.fetchall()
             cur.execute("SELECT risk_category, COUNT(*) AS cnt FROM predictions GROUP BY risk_category")
             risk_rows = cur.fetchall()
-            cur.execute("SELECT id, action, resource_type, metadata_json, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 20")
+            cur.execute("SELECT id, action, resource_type, metadata_json, created_at FROM audit_logs ORDER BY id DESC LIMIT 12")
             audit_rows = cur.fetchall()
 
     return {
+        "trainedAt": diabetes.get("trained_at", datetime.now(timezone.utc).isoformat()),
         "conditions": {
-            "diabetes": {"evaluations": diabetes["evaluations"], "selectedAlgorithm": diabetes["selected_algorithm"]},
-            "cardiovascular": {"evaluations": cardio["evaluations"], "selectedAlgorithm": cardio["selected_algorithm"]},
+            "diabetes": {
+                "metadata": diabetes.get("metadata", DIABETES_METADATA),
+                "evaluations": diabetes["evaluations"],
+                "selectedAlgorithm": diabetes["selected_algorithm"],
+            },
+            "cardiovascular": {
+                "metadata": cardio.get("metadata", CARDIO_METADATA),
+                "evaluations": cardio["evaluations"],
+                "selectedAlgorithm": cardio["selected_algorithm"],
+            },
         },
         "aggregateStats": {
             "totalPredictions": int(total_preds),
             "totalUsers": int(total_users),
             "byCondition": [
-                {"condition": r["condition_type"], "count": int(r["cnt"]), "avgProbability": float(r["avg_p"] or 0)}
+                {"condition": r["condition_type"], "count": int(r["cnt"]), "avgProbability": round(float(r["avg_p"] or 0), 4)}
                 for r in cond_rows
             ],
             "byRiskCategory": [

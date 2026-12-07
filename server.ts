@@ -38,6 +38,7 @@ async function bootstrapServer() {
   const mlSystem = getTrainedSystem();
 
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
@@ -57,18 +58,44 @@ async function bootstrapServer() {
       res.status(204).end();
       return;
     }
+    // Verify Origin matches Host/allowedOrigins on cookie-authenticated mutations
+    if (
+      origin &&
+      ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+      !req.headers.authorization?.startsWith('Bearer ') &&
+      req.headers.cookie?.includes(SESSION_COOKIE_NAME)
+    ) {
+      const expectedHost = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        originHost = '';
+      }
+      if (!allowedOrigins.includes(origin) && originHost !== expectedHost) {
+        res.status(403).json({ error: 'Cross-origin request rejected.' });
+        return;
+      }
+    }
     next();
   });
 
-  const setSessionCookie = (res: express.Response, token: string) => {
+  const setSessionCookie = (req: express.Request, res: express.Response, token: string) => {
+    const isHttps =
+      req.secure ||
+      req.headers['x-forwarded-proto'] === 'https';
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      sameSite: isHttps ? 'none' : 'lax',
+      secure: isHttps,
       maxAge: 1000 * 60 * 60 * 24 * 7,
       path: '/',
     });
   };
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
 
   // --- Public Overview (Landing Page stats from real trained models) ---
   app.get('/api/public/overview', (_req, res) => {
@@ -126,7 +153,7 @@ async function bootstrapServer() {
         fullName: user.fullName,
         role: user.role,
       });
-      setSessionCookie(res, token);
+      setSessionCookie(req, res, token);
 
       res.status(201).json({
         user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
@@ -166,7 +193,7 @@ async function bootstrapServer() {
         fullName: user.fullName,
         role: user.role,
       });
-      setSessionCookie(res, token);
+      setSessionCookie(req, res, token);
 
       res.json({
         user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
@@ -178,8 +205,14 @@ async function bootstrapServer() {
     }
   });
 
-  app.post('/api/auth/logout', (_req, res) => {
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+  app.post('/api/auth/logout', (req, res) => {
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: isHttps ? 'none' : 'lax',
+      secure: isHttps,
+      path: '/',
+    });
     res.json({ ok: true });
   });
 

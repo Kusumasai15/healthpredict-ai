@@ -1,16 +1,33 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, type AppRoute } from './components/AppShell';
 import { api, setStoredToken, type AuthUser, type SavedPredictionRecord } from './lib/api';
 import type { PredictionResult } from './ml/types';
-import { AdminMetricsPage } from './pages/AdminMetricsPage';
 import { AuthPage } from './pages/AuthPage';
-import { CardiovascularAssessmentPage } from './pages/CardiovascularAssessmentPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DiabetesAssessmentPage } from './pages/DiabetesAssessmentPage';
-import { HistoryPage } from './pages/HistoryPage';
 import { LandingPage } from './pages/LandingPage';
-import { ResultsPage } from './pages/ResultsPage';
+
+const AdminMetricsPage = lazy(() =>
+  import('./pages/AdminMetricsPage').then((m) => ({ default: m.AdminMetricsPage }))
+);
+const CardiovascularAssessmentPage = lazy(() =>
+  import('./pages/CardiovascularAssessmentPage').then((m) => ({
+    default: m.CardiovascularAssessmentPage,
+  }))
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const DiabetesAssessmentPage = lazy(() =>
+  import('./pages/DiabetesAssessmentPage').then((m) => ({
+    default: m.DiabetesAssessmentPage,
+  }))
+);
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const ResultsPage = lazy(() =>
+  import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage }))
+);
 
 const ROUTE_PATHS: Record<AppRoute, string> = {
   landing: '/',
@@ -225,7 +242,16 @@ export default function App() {
         onNavigate={navigate}
         onLogout={handleLogout}
       >
-        {element}
+        <Suspense
+          fallback={
+            <div className="space-y-4" aria-busy="true">
+              <div className="h-24 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
+              <div className="h-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
+            </div>
+          }
+        >
+          {element}
+        </Suspense>
       </AppShell>
     );
   };

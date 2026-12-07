@@ -86,23 +86,14 @@ export interface PublicOverviewPayload {
 }
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
-const TOKEN_STORAGE_KEY = 'hp_auth_token';
+let inMemoryToken: string | null = null;
 
 export function getStoredToken(): string | null {
-  try {
-    return sessionStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return inMemoryToken;
 }
 
 export function setStoredToken(token: string | null): void {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
-    else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors in restricted environments
-  }
+  inMemoryToken = token;
 }
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

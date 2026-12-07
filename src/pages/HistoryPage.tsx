@@ -191,8 +191,15 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                 {filtered.map((rec) => (
                   <tr
                     key={rec.id}
+                    tabIndex={0}
                     onClick={() => onInspectRecord(rec)}
-                    className="interactive-row clickable-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onInspectRecord(rec);
+                      }
+                    }}
+                    className="interactive-row clickable-row hover:bg-slate-50 dark:hover:bg-slate-800/50 focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:-outline-offset-2"
                   >
                     <td className="py-3.5 px-5 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap tabular-nums">
                       {new Date(rec.createdAt).toLocaleString()}
