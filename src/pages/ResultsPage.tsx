@@ -1,4 +1,4 @@
-import { BookOpen, ShieldAlert } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ShieldAlert } from 'lucide-react';
 import type { SavedPredictionRecord } from '../lib/api';
 import { ShapWaterfallChart } from '../components/charts/ClinicalCharts';
 import { RiskIndicator } from '../components/RiskIndicator';
@@ -83,35 +83,55 @@ function buildEducationalSuggestions(record: SavedPredictionRecord): Educational
 export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps) {
   if (!record) {
     return (
-      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-4 max-w-2xl mx-auto">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          No Prediction Selected
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Run a new Diabetes or Cardiovascular assessment or select an entry from Prediction History
-          to view its calibrated risk score and SHAP explanation.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 sm:p-10 space-y-6 max-w-4xl mx-auto">
+        <div className="text-center space-y-2 max-w-xl mx-auto">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            No Prediction Selected
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Select a screening workflow or open your saved history to inspect calibrated risk scores
+            and SHAP feature attributions.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button
             type="button"
             onClick={() => onNavigate('assess-diabetes')}
-            className="interactive-btn px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
-            Diabetes Assessment
+            <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Diabetes Assessment
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Run glycemic &amp; metabolic screening on the Pima cohort model.
+            </p>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('assess-cardiovascular')}
-            className="interactive-btn px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
+            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
-            Cardiovascular Assessment
+            <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Cardiovascular Assessment
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Evaluate lipid, blood pressure, and stress metrics on Cleveland CAD.
+            </p>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('history')}
-            className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg"
+            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
-            Open History
+            <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Prediction History
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Inspect a previously saved risk score and its SHAP breakdown.
+            </p>
           </button>
         </div>
       </div>

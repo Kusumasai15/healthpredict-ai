@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, ClipboardPlus, Droplets, HeartPulse, ShieldAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ClipboardPlus,
+  Droplets,
+  HeartPulse,
+  ShieldAlert,
+} from 'lucide-react';
 import { api, type AuthUser, type DashboardPayload, type SavedPredictionRecord } from '../lib/api';
 import { RiskDistributionChart } from '../components/charts/ClinicalCharts';
 import { RiskIndicator } from '../components/RiskIndicator';
@@ -112,39 +120,87 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
 
       {/* KPI Summary Strip */}
       <section aria-label="Assessment summary metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Predictions</p>
+        <button
+          type="button"
+          onClick={() => onNavigate('history')}
+          aria-label="Total Predictions — view prediction history"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight
+            className="card-arrow w-4 h-4 absolute top-4 right-4"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
+            Total Predictions
+          </p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {data.totalPredictions}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Saved to your clinical log</p>
-        </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">View saved clinical log</p>
+        </button>
 
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Mean Estimated Risk</p>
+        <button
+          type="button"
+          onClick={() => {
+            if (data.recentPredictions[0]) {
+              onInspectRecord(data.recentPredictions[0]);
+            } else {
+              onNavigate('results');
+            }
+          }}
+          aria-label="Mean Estimated Risk — inspect latest prediction results"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight
+            className="card-arrow w-4 h-4 absolute top-4 right-4"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
+            Mean Estimated Risk
+          </p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {(data.averageProbability * 100).toFixed(1)}%
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Across recorded screenings</p>
-        </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Open latest SHAP results</p>
+        </button>
 
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Diabetes Screenings</p>
+        <button
+          type="button"
+          onClick={() => onNavigate('assess-diabetes')}
+          aria-label="Diabetes Screenings — start a diabetes risk assessment"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight
+            className="card-arrow w-4 h-4 absolute top-4 right-4"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
+            Diabetes Screenings
+          </p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {diabetesCount}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">Pima NIDDK cohort model</p>
-        </div>
+        </button>
 
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <button
+          type="button"
+          onClick={() => onNavigate('assess-cardiovascular')}
+          aria-label="Cardiovascular Screenings — start a cardiovascular risk assessment"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight
+            className="card-arrow w-4 h-4 absolute top-4 right-4"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
             Cardiovascular Screenings
           </p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {cardioCount}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">UCI Cleveland cohort model</p>
-        </div>
+        </button>
       </section>
 
       {data.totalPredictions === 0 ? (
@@ -180,7 +236,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Risk Distribution Chart */}
-          <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+          <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Risk Category Distribution
@@ -197,22 +253,30 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {data.conditionDistribution.map((c) => (
-                  <div
+                  <button
                     key={c.condition}
-                    className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg p-3"
+                    type="button"
+                    onClick={() =>
+                      onNavigate(c.condition === 'diabetes' ? 'assess-diabetes' : 'assess-cardiovascular')
+                    }
+                    className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg p-3 pr-7 w-full flex flex-col justify-between"
                   >
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{c.label}</p>
-                    <p className="text-lg font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
+                    <ArrowUpRight
+                      className="card-arrow w-3.5 h-3.5 absolute top-3 right-3"
+                      aria-hidden="true"
+                    />
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">{c.label}</p>
+                    <p className="text-lg font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
                       {c.count}
                     </p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
           </section>
 
           {/* Recent Prediction History */}
-          <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -246,7 +310,8 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
                   {data.recentPredictions.map((rec) => (
                     <tr
                       key={rec.id}
-                      className="interactive-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      onClick={() => onInspectRecord(rec)}
+                      className="interactive-row clickable-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
                     >
                       <td className="py-3 pr-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {rec.conditionLabel}
@@ -263,11 +328,15 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
                       <td className="py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => onInspectRecord(rec)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onInspectRecord(rec);
+                          }}
                           aria-label={`Inspect assessment ${rec.id}`}
-                          className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
                         >
-                          Inspect
+                          <span>Inspect</span>
+                          <ArrowUpRight className="card-arrow w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>

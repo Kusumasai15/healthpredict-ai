@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { api, type SavedPredictionRecord } from '../lib/api';
 import { RiskIndicator } from '../components/RiskIndicator';
 import type { AppRoute } from '../components/AppShell';
@@ -68,7 +68,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
   return (
     <div className="space-y-6">
       {/* Filter Toolbar */}
-      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(
@@ -174,7 +174,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
           )}
         </div>
       ) : (
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -191,7 +191,8 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                 {filtered.map((rec) => (
                   <tr
                     key={rec.id}
-                    className="interactive-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    onClick={() => onInspectRecord(rec)}
+                    className="interactive-row clickable-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
                     <td className="py-3.5 px-5 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap tabular-nums">
                       {new Date(rec.createdAt).toLocaleString()}
@@ -212,16 +213,23 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                       <div className="inline-flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => onInspectRecord(rec)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onInspectRecord(rec);
+                          }}
                           aria-label={`View prediction details for assessment ${rec.id}`}
-                          className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
                         >
-                          View Details
+                          <span>View Details</span>
+                          <ArrowUpRight className="card-arrow w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === rec.id}
-                          onClick={() => handleDelete(rec.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(rec.id);
+                          }}
                           aria-label={`Delete assessment ${rec.id}`}
                           className="p-1.5 text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 rounded-md transition-colors disabled:opacity-50"
                         >

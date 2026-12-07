@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ArrowUpRight, ShieldAlert } from 'lucide-react';
 import { api, type AdminMetricsPayload, type AuthUser } from '../lib/api';
 import type { ConditionId } from '../ml/types';
 import type { AppRoute } from '../components/AppShell';
@@ -92,6 +92,11 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
   const diabetesStats = data.aggregateStats.byCondition.find((c) => c.condition === 'diabetes');
   const cardioStats = data.aggregateStats.byCondition.find((c) => c.condition === 'cardiovascular');
 
+  const jumpToCohort = (condition: ConditionId) => {
+    setSelectedCondition(condition);
+    document.getElementById('admin-benchmarks')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="space-y-8">
       {/* Platform Telemetry Strip */}
@@ -120,8 +125,14 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
           </p>
         </div>
 
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <button
+          type="button"
+          onClick={() => jumpToCohort('diabetes')}
+          aria-label="Inspect Type 2 Diabetes cohort benchmarks"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
             Diabetes Assessments
           </p>
           <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -130,10 +141,16 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Mean probability {((diabetesStats?.avgProbability ?? 0) * 100).toFixed(1)}%
           </p>
-        </div>
+        </button>
 
-        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <button
+          type="button"
+          onClick={() => jumpToCohort('cardiovascular')}
+          aria-label="Inspect Cardiovascular cohort benchmarks"
+          className="clickable-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1 w-full"
+        >
+          <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 pr-6">
             Cardiovascular Assessments
           </p>
           <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -142,7 +159,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Mean probability {((cardioStats?.avgProbability ?? 0) * 100).toFixed(1)}%
           </p>
-        </div>
+        </button>
       </section>
 
       {/* Platform Risk Distribution & Recent Anonymized Activity */}
@@ -219,7 +236,10 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
       </div>
 
       {/* Condition Switcher for ML Benchmarks */}
-      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div
+        id="admin-benchmarks"
+        className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-20"
+      >
         <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start">
           <button
             type="button"

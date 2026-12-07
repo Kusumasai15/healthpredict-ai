@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, type AppRoute } from './components/AppShell';
 import { api, setStoredToken, type AuthUser, type SavedPredictionRecord } from './lib/api';
 import type { PredictionResult } from './ml/types';
@@ -10,6 +11,17 @@ import { DiabetesAssessmentPage } from './pages/DiabetesAssessmentPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LandingPage } from './pages/LandingPage';
 import { ResultsPage } from './pages/ResultsPage';
+
+const ROUTE_PATHS: Record<AppRoute, string> = {
+  landing: '/',
+  auth: '/auth',
+  dashboard: '/dashboard',
+  'assess-diabetes': '/assess/diabetes',
+  'assess-cardiovascular': '/assess/cardiovascular',
+  results: '/results',
+  history: '/history',
+  admin: '/admin',
+};
 
 const ROUTE_META: Record<
   Exclude<AppRoute, 'landing' | 'auth'>,
@@ -41,12 +53,28 @@ const ROUTE_META: Record<
   },
 };
 
+function pathToRoute(pathname: string): AppRoute {
+  if (pathname === '/auth') return 'auth';
+  if (pathname === '/dashboard') return 'dashboard';
+  if (pathname === '/assess/diabetes' || pathname === '/assess') return 'assess-diabetes';
+  if (pathname === '/assess/cardiovascular') return 'assess-cardiovascular';
+  if (pathname === '/results') return 'results';
+  if (pathname === '/history') return 'history';
+  if (pathname === '/admin') return 'admin';
+  return 'landing';
+}
+
 export default function App() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [route, setRoute] = useState<AppRoute>('landing');
+  const [pendingRoute, setPendingRoute] = useState<AppRoute | null>(null);
   const [activeRecord, setActiveRecord] = useState<SavedPredictionRecord | null>(null);
   const [activeDisclaimer, setActiveDisclaimer] = useState<string | undefined>(undefined);
+
+  const activeRoute = pathToRoute(location.pathname);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -62,68 +90,93 @@ export default function App() {
       'admin',
     ];
 
+    const initialTargetRoute: AppRoute | null = validProtectedRoutes.includes(normalizedHash)
+      ? normalizedHash
+      : validProtectedRoutes.includes(pathToRoute(window.location.pathname))
+        ? pathToRoute(window.location.pathname)
+        : null;
+
     api
       .getMe()
       .then(async (res) => {
         if (res.user) {
           setUser(res.user);
-          if (validProtectedRoutes.includes(normalizedHash)) {
-            if (normalizedHash === 'admin' && res.user.role !== 'admin') {
-              setRoute('dashboard');
-              window.location.hash = 'dashboard';
+          const savedId = Number(sessionStorage.getItem('hp_active_record_id'));
+          if (savedId > 0) {
+            const recRes = await api.getPrediction(savedId).catch(() => null);
+            if (recRes?.record) setActiveRecord(recRes.record);
+          }
+
+          if (initialTargetRoute) {
+            if (initialTargetRoute === 'admin' && res.user.role !== 'admin') {
+              routerNavigate(ROUTE_PATHS.dashboard, { replace: true });
               return;
             }
-            if (normalizedHash === 'results') {
-              const savedId = Number(sessionStorage.getItem('hp_active_record_id'));
-              if (savedId > 0) {
-                const recRes = await api.getPrediction(savedId).catch(() => null);
-                if (recRes?.record) setActiveRecord(recRes.record);
-              }
-            }
-            setRoute(normalizedHash);
+            routerNavigate(ROUTE_PATHS[initialTargetRoute], { replace: true });
           } else if (autostart) {
-            setRoute('dashboard');
+            routerNavigate(ROUTE_PATHS.dashboard, { replace: true });
           }
-        } else if (autostart || validProtectedRoutes.includes(normalizedHash)) {
-          setRoute('auth');
+        } else if (autostart || initialTargetRoute) {
+          if (initialTargetRoute) {
+            setPendingRoute(initialTargetRoute);
+          }
+          routerNavigate(ROUTE_PATHS.auth, { replace: true });
         }
       })
       .catch(() => {
-        if (autostart) setRoute('auth');
+        if (autostart) {
+          routerNavigate(ROUTE_PATHS.auth, { replace: true });
+        }
       })
       .finally(() => setCheckingSession(false));
-  }, []);
+  }, [routerNavigate]);
 
-  const navigate = (next: AppRoute) => {
-    if (next !== 'landing' && next !== 'auth' && !user) {
-      setRoute('auth');
-      window.location.hash = 'auth';
-      return;
-    }
-    if (next === 'admin' && user?.role !== 'admin') {
-      setRoute('dashboard');
-      window.location.hash = 'dashboard';
-      return;
-    }
-    setRoute(next);
-    window.location.hash = next === 'landing' ? '' : next;
+  const navigate = useCallback(
+    (next: AppRoute) => {
+      if (next !== 'landing' && next !== 'auth' && !user) {
+        setPendingRoute(next);
+        routerNavigate(ROUTE_PATHS.auth);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      if (next === 'admin' && user?.role !== 'admin') {
+        routerNavigate(ROUTE_PATHS.dashboard);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      routerNavigate(ROUTE_PATHS[next]);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [routerNavigate, user]
+  );
+
+  const handleAuthSuccess = (authedUser: AuthUser) => {
+    const target =
+      pendingRoute && pendingRoute !== 'landing' && pendingRoute !== 'auth'
+        ? pendingRoute === 'admin' && authedUser.role !== 'admin'
+          ? 'dashboard'
+          : pendingRoute
+        : 'dashboard';
+    setUser(authedUser);
+    routerNavigate(ROUTE_PATHS[target], { replace: true });
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  const handleAuthSuccess = (authedUser: AuthUser) => {
-    setUser(authedUser);
-    setRoute('dashboard');
-    window.location.hash = 'dashboard';
-  };
+  useEffect(() => {
+    if (user && activeRoute !== 'auth' && pendingRoute !== null) {
+      setPendingRoute(null);
+    }
+  }, [user, activeRoute, pendingRoute]);
 
   const handleLogout = async () => {
     await api.logout().catch(() => {});
     setStoredToken(null);
     sessionStorage.removeItem('hp_active_record_id');
     setUser(null);
+    setPendingRoute(null);
     setActiveRecord(null);
-    setRoute('landing');
-    window.location.hash = '';
+    routerNavigate(ROUTE_PATHS.landing);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleAssessmentComplete = (
@@ -133,8 +186,7 @@ export default function App() {
     sessionStorage.setItem('hp_active_record_id', String(record.id));
     setActiveRecord(record);
     setActiveDisclaimer(prediction.clinicalDisclaimer);
-    setRoute('results');
-    window.location.hash = 'results';
+    routerNavigate(ROUTE_PATHS.results);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -142,8 +194,7 @@ export default function App() {
     sessionStorage.setItem('hp_active_record_id', String(record.id));
     setActiveRecord(record);
     setActiveDisclaimer(undefined);
-    setRoute('results');
-    window.location.hash = 'results';
+    routerNavigate(ROUTE_PATHS.results);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -157,54 +208,108 @@ export default function App() {
     );
   }
 
-  if (route === 'landing') {
-    return <LandingPage user={user} onNavigate={navigate} />;
-  }
+  const protectedRoute = (
+    routeKey: Exclude<AppRoute, 'landing' | 'auth'>,
+    element: React.ReactNode
+  ) => {
+    if (!user) {
+      return <Navigate to={ROUTE_PATHS.auth} replace />;
+    }
+    const meta = ROUTE_META[routeKey];
+    return (
+      <AppShell
+        user={user}
+        activeRoute={activeRoute}
+        pageTitle={meta.title}
+        breadcrumb={meta.breadcrumb}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+      >
+        {element}
+      </AppShell>
+    );
+  };
 
-  if (route === 'auth' || !user) {
-    return <AuthPage onSuccess={handleAuthSuccess} onNavigate={navigate} />;
-  }
-
-  const meta = ROUTE_META[route];
+  const postAuthTarget: AppRoute =
+    pendingRoute && pendingRoute !== 'landing' && pendingRoute !== 'auth'
+      ? pendingRoute === 'admin' && user?.role !== 'admin'
+        ? 'dashboard'
+        : pendingRoute
+      : 'dashboard';
 
   return (
-    <AppShell
-      user={user}
-      activeRoute={route}
-      pageTitle={meta.title}
-      breadcrumb={meta.breadcrumb}
-      onNavigate={navigate}
-      onLogout={handleLogout}
-    >
-      {route === 'dashboard' && (
-        <DashboardPage
-          user={user}
-          onNavigate={navigate}
-          onInspectRecord={handleInspectRecord}
-        />
-      )}
-      {route === 'assess-diabetes' && (
-        <DiabetesAssessmentPage onComplete={handleAssessmentComplete} />
-      )}
-      {route === 'assess-cardiovascular' && (
-        <CardiovascularAssessmentPage onComplete={handleAssessmentComplete} />
-      )}
-      {route === 'results' && (
-        <ResultsPage
-          record={activeRecord}
-          disclaimer={activeDisclaimer}
-          onNavigate={navigate}
-        />
-      )}
-      {route === 'history' && (
-        <HistoryPage
-          onInspectRecord={handleInspectRecord}
-          onNavigate={navigate}
-        />
-      )}
-      {route === 'admin' && (
-        <AdminMetricsPage user={user} onNavigate={navigate} />
-      )}
-    </AppShell>
+    <Routes>
+      <Route path="/" element={<LandingPage user={user} onNavigate={navigate} />} />
+      <Route
+        path="/auth"
+        element={
+          user ? (
+            <Navigate to={ROUTE_PATHS[postAuthTarget]} replace />
+          ) : (
+            <AuthPage onSuccess={handleAuthSuccess} onNavigate={navigate} />
+          )
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={protectedRoute(
+          'dashboard',
+          user && (
+            <DashboardPage
+              user={user}
+              onNavigate={navigate}
+              onInspectRecord={handleInspectRecord}
+            />
+          )
+        )}
+      />
+      <Route
+        path="/assess"
+        element={<Navigate to={ROUTE_PATHS['assess-diabetes']} replace />}
+      />
+      <Route
+        path="/assess/diabetes"
+        element={protectedRoute(
+          'assess-diabetes',
+          <DiabetesAssessmentPage onComplete={handleAssessmentComplete} />
+        )}
+      />
+      <Route
+        path="/assess/cardiovascular"
+        element={protectedRoute(
+          'assess-cardiovascular',
+          <CardiovascularAssessmentPage onComplete={handleAssessmentComplete} />
+        )}
+      />
+      <Route
+        path="/results"
+        element={protectedRoute(
+          'results',
+          <ResultsPage
+            record={activeRecord}
+            disclaimer={activeDisclaimer}
+            onNavigate={navigate}
+          />
+        )}
+      />
+      <Route
+        path="/history"
+        element={protectedRoute(
+          'history',
+          <HistoryPage
+            onInspectRecord={handleInspectRecord}
+            onNavigate={navigate}
+          />
+        )}
+      />
+      <Route
+        path="/admin"
+        element={protectedRoute(
+          'admin',
+          user && <AdminMetricsPage user={user} onNavigate={navigate} />
+        )}
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

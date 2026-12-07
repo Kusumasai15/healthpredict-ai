@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ShieldAlert } from 'lucide-react';
 import { api, type AuthUser, type PublicOverviewPayload } from '../lib/api';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import type { AppRoute } from '../components/AppShell';
@@ -141,7 +141,19 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
             className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
           >
             {overview?.conditions.map((c) => (
-              <div key={c.condition} className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
+              <button
+                key={c.condition}
+                type="button"
+                onClick={() =>
+                  onNavigate(c.condition === 'diabetes' ? 'assess-diabetes' : 'assess-cardiovascular')
+                }
+                aria-label={`Open ${c.title} assessment`}
+                className="clickable-card rounded-xl p-4 pr-10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1 w-full"
+              >
+                <ArrowUpRight
+                  className="card-arrow w-4 h-4 absolute top-4 right-4"
+                  aria-hidden="true"
+                />
                 <p className="text-xs text-slate-500 dark:text-slate-400">{c.datasetName}</p>
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                   {c.rocAuc.toFixed(3)} ROC-AUC
@@ -149,19 +161,37 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   {c.selectedAlgorithm} · n={c.totalRows} · F1 {c.f1Score.toFixed(3)}
                 </p>
-              </div>
+              </button>
             )) ?? (
               <>
-                <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('assess-diabetes')}
+                  aria-label="Open Type 2 Diabetes Risk assessment"
+                  className="clickable-card rounded-xl p-4 pr-10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1 w-full"
+                >
+                  <ArrowUpRight
+                    className="card-arrow w-4 h-4 absolute top-4 right-4"
+                    aria-hidden="true"
+                  />
                   <p className="text-xs text-slate-500 dark:text-slate-400">Pima Indians Diabetes Cohort</p>
                   <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">n=768</p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">Held-out 20% stratified validation</p>
-                </div>
-                <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('assess-cardiovascular')}
+                  aria-label="Open Cardiovascular Disease Risk assessment"
+                  className="clickable-card rounded-xl p-4 pr-10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1 w-full"
+                >
+                  <ArrowUpRight
+                    className="card-arrow w-4 h-4 absolute top-4 right-4"
+                    aria-hidden="true"
+                  />
                   <p className="text-xs text-slate-500 dark:text-slate-400">UCI Cleveland Heart Cohort</p>
                   <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">n=303</p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">Held-out 20% stratified validation</p>
-                </div>
+                </button>
               </>
             )}
             <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
@@ -234,35 +264,61 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="interactive-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Type 2 Diabetes Risk</h3>
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">NIDDK Pima Cohort · n=768</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('assess-diabetes')}
+              className="clickable-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4 w-full flex flex-col justify-between"
+            >
+              <ArrowUpRight
+                className="card-arrow w-5 h-5 absolute top-6 right-6"
+                aria-hidden="true"
+              />
+              <div className="space-y-3 w-full">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pr-8">
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                    Type 2 Diabetes Risk
+                  </h3>
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    NIDDK Pima Cohort · n=768
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Evaluates fasting/2-hour plasma glucose, body mass index, diastolic blood pressure,
+                  age, family pedigree score, and engineered glycemic interaction terms.
+                </p>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Evaluates fasting/2-hour plasma glucose, body mass index, diastolic blood pressure,
-                age, family pedigree score, and engineered glycemic interaction terms.
-              </p>
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 w-full">
                 11 features (8 clinical inputs + 3 engineered metabolic indices)
               </div>
-            </div>
+            </button>
 
-            <div className="interactive-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  Cardiovascular Disease Risk
-                </h3>
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">UCI Cleveland · n=303</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('assess-cardiovascular')}
+              className="clickable-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4 w-full flex flex-col justify-between"
+            >
+              <ArrowUpRight
+                className="card-arrow w-5 h-5 absolute top-6 right-6"
+                aria-hidden="true"
+              />
+              <div className="space-y-3 w-full">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pr-8">
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                    Cardiovascular Disease Risk
+                  </h3>
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    UCI Cleveland · n=303
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Evaluates resting systolic blood pressure, serum cholesterol, age, chest pain
+                  classification, exercise heart rate reserve, ST depression, and myocardial oxygen demand.
+                </p>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Evaluates resting systolic blood pressure, serum cholesterol, age, chest pain
-                classification, exercise heart rate reserve, ST depression, and myocardial oxygen demand.
-              </p>
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 w-full">
                 16 features (13 clinical attributes + 3 hemodynamic interactions)
               </div>
-            </div>
+            </button>
           </div>
         </section>
 
