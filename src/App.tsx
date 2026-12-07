@@ -3,9 +3,10 @@ import { AppShell, type AppRoute } from './components/AppShell';
 import { api, setStoredToken, type AuthUser, type SavedPredictionRecord } from './lib/api';
 import type { PredictionResult } from './ml/types';
 import { AdminMetricsPage } from './pages/AdminMetricsPage';
-import { AssessmentPage } from './pages/AssessmentPage';
 import { AuthPage } from './pages/AuthPage';
+import { CardiovascularAssessmentPage } from './pages/CardiovascularAssessmentPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DiabetesAssessmentPage } from './pages/DiabetesAssessmentPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LandingPage } from './pages/LandingPage';
 import { ResultsPage } from './pages/ResultsPage';
@@ -18,9 +19,13 @@ const ROUTE_META: Record<
     title: 'Clinical Analytics Dashboard',
     breadcrumb: 'HealthPredict AI / Overview',
   },
-  assess: {
-    title: 'Health Risk Assessment',
-    breadcrumb: 'HealthPredict AI / New Screening',
+  'assess-diabetes': {
+    title: 'Diabetes Risk Assessment',
+    breadcrumb: 'HealthPredict AI / Diabetes Screening',
+  },
+  'assess-cardiovascular': {
+    title: 'Cardiovascular Risk Assessment',
+    breadcrumb: 'HealthPredict AI / Cardiovascular Screening',
   },
   results: {
     title: 'Prediction Results & SHAP Explanation',
@@ -31,8 +36,8 @@ const ROUTE_META: Record<
     breadcrumb: 'HealthPredict AI / Saved Records',
   },
   admin: {
-    title: 'Model Benchmarks & Evaluation',
-    breadcrumb: 'HealthPredict AI / Governance & Metrics',
+    title: 'Admin Governance & Model Benchmarks',
+    breadcrumb: 'HealthPredict AI / Admin Dashboard',
   },
 };
 
@@ -46,27 +51,40 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const autostart = params.get('autostart') === '1';
-    const hashRoute = window.location.hash.replace('#', '') as AppRoute;
-    const validProtectedRoutes: AppRoute[] = ['dashboard', 'assess', 'results', 'history', 'admin'];
+    const rawHash = window.location.hash.replace('#', '');
+    const normalizedHash = (rawHash === 'assess' ? 'assess-diabetes' : rawHash) as AppRoute;
+    const validProtectedRoutes: AppRoute[] = [
+      'dashboard',
+      'assess-diabetes',
+      'assess-cardiovascular',
+      'results',
+      'history',
+      'admin',
+    ];
 
     api
       .getMe()
       .then(async (res) => {
         if (res.user) {
           setUser(res.user);
-          if (validProtectedRoutes.includes(hashRoute)) {
-            if (hashRoute === 'results') {
+          if (validProtectedRoutes.includes(normalizedHash)) {
+            if (normalizedHash === 'admin' && res.user.role !== 'admin') {
+              setRoute('dashboard');
+              window.location.hash = 'dashboard';
+              return;
+            }
+            if (normalizedHash === 'results') {
               const savedId = Number(sessionStorage.getItem('hp_active_record_id'));
               if (savedId > 0) {
                 const recRes = await api.getPrediction(savedId).catch(() => null);
                 if (recRes?.record) setActiveRecord(recRes.record);
               }
             }
-            setRoute(hashRoute);
+            setRoute(normalizedHash);
           } else if (autostart) {
             setRoute('dashboard');
           }
-        } else if (autostart || validProtectedRoutes.includes(hashRoute)) {
+        } else if (autostart || validProtectedRoutes.includes(normalizedHash)) {
           setRoute('auth');
         }
       })
@@ -80,6 +98,11 @@ export default function App() {
     if (next !== 'landing' && next !== 'auth' && !user) {
       setRoute('auth');
       window.location.hash = 'auth';
+      return;
+    }
+    if (next === 'admin' && user?.role !== 'admin') {
+      setRoute('dashboard');
+      window.location.hash = 'dashboard';
       return;
     }
     setRoute(next);
@@ -126,8 +149,10 @@ export default function App() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm text-slate-600 font-medium">Loading HealthPredict AI...</p>
+      <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center">
+        <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+          Loading HealthPredict AI...
+        </p>
       </div>
     );
   }
@@ -153,12 +178,16 @@ export default function App() {
     >
       {route === 'dashboard' && (
         <DashboardPage
+          user={user}
           onNavigate={navigate}
           onInspectRecord={handleInspectRecord}
         />
       )}
-      {route === 'assess' && (
-        <AssessmentPage onComplete={handleAssessmentComplete} />
+      {route === 'assess-diabetes' && (
+        <DiabetesAssessmentPage onComplete={handleAssessmentComplete} />
+      )}
+      {route === 'assess-cardiovascular' && (
+        <CardiovascularAssessmentPage onComplete={handleAssessmentComplete} />
       )}
       {route === 'results' && (
         <ResultsPage
@@ -173,7 +202,9 @@ export default function App() {
           onNavigate={navigate}
         />
       )}
-      {route === 'admin' && <AdminMetricsPage />}
+      {route === 'admin' && (
+        <AdminMetricsPage user={user} onNavigate={navigate} />
+      )}
     </AppShell>
   );
 }

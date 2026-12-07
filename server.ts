@@ -8,13 +8,14 @@ import {
   predictDiabetesRisk,
 } from './src/ml/trainer';
 import {
+  extractTokenFromRequest,
   hashPassword,
+  requireAdmin,
   requireAuth,
   SESSION_COOKIE_NAME,
   signSessionToken,
   verifyPassword,
   verifySessionToken,
-  extractTokenFromRequest,
   type AuthenticatedRequest,
 } from './src/server/auth';
 import {
@@ -24,6 +25,7 @@ import {
   getPredictionById,
   getSystemAggregateStats,
   listUserPredictions,
+  logAuditEvent,
   registerUser,
   saveUserPrediction,
 } from './src/server/db';
@@ -33,13 +35,11 @@ import {
 } from './src/server/validation';
 
 async function bootstrapServer() {
-  // Train and cache local ML models at startup
   const mlSystem = getTrainedSystem();
 
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
-  // Optional CORS for split Vercel frontend -> Render backend deployments
   const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
     .map((s) => s.trim())
@@ -113,6 +113,13 @@ async function bootstrapServer() {
         passwordHash: hashPassword(parsed.data.password),
       });
 
+      await logAuditEvent({
+        userId: user.id,
+        action: 'USER_REGISTERED',
+        resourceType: 'user',
+        metadata: { role: user.role },
+      });
+
       const token = signSessionToken({
         userId: user.id,
         email: user.email,
@@ -145,6 +152,13 @@ async function bootstrapServer() {
         res.status(401).json({ error: 'Invalid email or password.' });
         return;
       }
+
+      await logAuditEvent({
+        userId: user.id,
+        action: 'USER_SIGNED_IN',
+        resourceType: 'session',
+        metadata: { role: user.role },
+      });
 
       const token = signSessionToken({
         userId: user.id,
@@ -194,8 +208,8 @@ async function bootstrapServer() {
     }
   });
 
-  // --- Dashboard Analytics ---
-  app.get('/api/dashboard', requireAuth, async (req: AuthenticatedRequest, res) => {
+  // --- Dashboard Summary ---
+  const handleDashboard = async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const records = await listUserPredictions(req.user!.userId);
       const totalPredictions = records.length;
@@ -240,44 +254,68 @@ async function bootstrapServer() {
       console.error('Dashboard error:', err);
       res.status(500).json({ error: 'Failed to load dashboard metrics.' });
     }
-  });
+  };
+
+  app.get('/api/dashboard', requireAuth, handleDashboard);
+  app.get('/api/dashboard/summary', requireAuth, handleDashboard);
 
   // --- Prediction Inference + SHAP + Persistence ---
-  app.post('/api/predict', requireAuth, async (req: AuthenticatedRequest, res) => {
-    try {
-      const validated = validateAssessmentRequest(req.body ?? {});
-      if (validated.errors.length > 0) {
-        res.status(400).json({
-          error: validated.errors[0].message,
-          issues: validated.errors,
+  const handlePredict = (forcedCondition?: 'diabetes' | 'cardiovascular') => {
+    return async (req: AuthenticatedRequest, res: express.Response) => {
+      try {
+        const payloadBody = forcedCondition
+          ? { ...(req.body ?? {}), condition: forcedCondition }
+          : (req.body ?? {});
+
+        const validated = validateAssessmentRequest(payloadBody);
+        if (validated.errors.length > 0) {
+          res.status(400).json({
+            error: validated.errors[0].message,
+            issues: validated.errors,
+          });
+          return;
+        }
+
+        const result =
+          validated.condition === 'diabetes'
+            ? predictDiabetesRisk(validated.diabetesInput!, validated.algorithm)
+            : predictCardiovascularRisk(validated.cardioInput!, validated.algorithm);
+
+        const rawInputs =
+          validated.condition === 'diabetes'
+            ? (validated.diabetesInput as unknown as Record<string, unknown>)
+            : (validated.cardioInput as unknown as Record<string, unknown>);
+
+        const savedRecord = await saveUserPrediction(req.user!.userId, rawInputs, result);
+
+        await logAuditEvent({
+          userId: req.user!.userId,
+          action: 'ASSESSMENT_COMPLETED',
+          resourceType: 'prediction',
+          metadata: {
+            condition: result.condition,
+            riskCategory: result.riskCategory,
+            algorithm: result.algorithm,
+          },
         });
-        return;
+
+        res.status(201).json({
+          prediction: result,
+          record: savedRecord,
+        });
+      } catch (err) {
+        console.error('Prediction error:', err);
+        res.status(500).json({ error: 'Unable to compute risk prediction.' });
       }
+    };
+  };
 
-      const result =
-        validated.condition === 'diabetes'
-          ? predictDiabetesRisk(validated.diabetesInput!, validated.algorithm)
-          : predictCardiovascularRisk(validated.cardioInput!, validated.algorithm);
-
-      const rawInputs =
-        validated.condition === 'diabetes'
-          ? (validated.diabetesInput as unknown as Record<string, unknown>)
-          : (validated.cardioInput as unknown as Record<string, unknown>);
-
-      const savedRecord = await saveUserPrediction(req.user!.userId, rawInputs, result);
-
-      res.status(201).json({
-        prediction: result,
-        record: savedRecord,
-      });
-    } catch (err) {
-      console.error('Prediction error:', err);
-      res.status(500).json({ error: 'Unable to compute risk prediction.' });
-    }
-  });
+  app.post('/api/predict', requireAuth, handlePredict());
+  app.post('/api/predict/diabetes', requireAuth, handlePredict('diabetes'));
+  app.post('/api/predict/cardiovascular', requireAuth, handlePredict('cardiovascular'));
 
   // --- Prediction History ---
-  app.get('/api/predictions', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const handleListHistory = async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const records = await listUserPredictions(req.user!.userId);
       res.json({ predictions: records });
@@ -285,7 +323,10 @@ async function bootstrapServer() {
       console.error('History error:', err);
       res.status(500).json({ error: 'Unable to load prediction history.' });
     }
-  });
+  };
+
+  app.get('/api/predictions', requireAuth, handleListHistory);
+  app.get('/api/predictions/history', requireAuth, handleListHistory);
 
   app.get('/api/predictions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
@@ -318,6 +359,12 @@ async function bootstrapServer() {
         res.status(404).json({ error: 'Prediction record not found.' });
         return;
       }
+      await logAuditEvent({
+        userId: req.user!.userId,
+        action: 'ASSESSMENT_DELETED',
+        resourceType: 'prediction',
+        metadata: { predictionId: id },
+      });
       res.json({ ok: true });
     } catch (err) {
       console.error('Prediction delete error:', err);
@@ -325,8 +372,8 @@ async function bootstrapServer() {
     }
   });
 
-  // --- Admin / Model Evaluation Dashboard ---
-  app.get('/api/admin/metrics', requireAuth, async (_req, res) => {
+  // --- Admin Summary & Model Benchmarks (Strict RBAC Admin-Only) ---
+  const handleAdminSummary = async (_req: AuthenticatedRequest, res: express.Response) => {
     try {
       const stats = await getSystemAggregateStats();
       res.json({
@@ -347,9 +394,12 @@ async function bootstrapServer() {
       });
     } catch (err) {
       console.error('Admin metrics error:', err);
-      res.status(500).json({ error: 'Unable to load model metrics.' });
+      res.status(500).json({ error: 'Unable to load admin summary.' });
     }
-  });
+  };
+
+  app.get('/api/admin/summary', requireAuth, requireAdmin, handleAdminSummary);
+  app.get('/api/admin/metrics', requireAuth, requireAdmin, handleAdminSummary);
 
   // --- Vite Dev Middleware or Static Production Build ---
   if (process.env.NODE_ENV !== 'production') {

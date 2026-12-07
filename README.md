@@ -13,6 +13,8 @@ healthpredict-ai/
 ├── data/
 │   ├── pima-indians-diabetes.csv        # NIDDK / UCI Pima Indians Diabetes dataset (n=768)
 │   └── cleveland-heart-disease.csv      # UCI Cleveland Heart Disease dataset (n=303)
+├── database/
+│   └── schema.sql                       # Neon PostgreSQL DDL (users, health_records, predictions, model_metrics, audit_logs)
 ├── src/
 │   ├── ml/                              # Local leakage-free ML & exact SHAP engine
 │   │   ├── types.ts                     # Shared ML, evaluation & attribution types
@@ -22,16 +24,27 @@ healthpredict-ai/
 │   │   ├── trainer.ts                   # Cohort training, model selection & risk scoring
 │   │   └── ml.test.ts                   # Deterministic node:test verification suite
 │   ├── server/                          # Full-stack Express API & DB persistence
-│   │   ├── auth.ts                      # scrypt password hashing + HMAC-SHA256 JWT
+│   │   ├── auth.ts                      # scrypt password hashing + HMAC-SHA256 JWT + RBAC middleware
 │   │   ├── validation.ts                # Physiological bounds & request validation
-│   │   └── db.ts                        # Neon PostgreSQL (pg) + local SQLite fallback
-│   ├── components/                      # Reusable UI, navigation, and SVG charts
-│   ├── pages/                           # Landing, Auth, Dashboard, Assessment, Results, History, Admin
+│   │   └── db.ts                        # Neon PostgreSQL (pg) + local SQLite fallback + audit logs
+│   ├── context/
+│   │   └── ThemeContext.tsx             # Light/Dark mode state persisted in localStorage
+│   ├── components/                      # Reusable UI, ThemeToggleButton, PasswordInput, SVG charts
+│   ├── pages/
+│   │   ├── LandingPage.tsx
+│   │   ├── AuthPage.tsx
+│   │   ├── DashboardPage.tsx
+│   │   ├── DiabetesAssessmentPage.tsx
+│   │   ├── CardiovascularAssessmentPage.tsx
+│   │   ├── ResultsPage.tsx
+│   │   ├── HistoryPage.tsx
+│   │   └── AdminMetricsPage.tsx         # Admin-only RBAC governance & model evaluation dashboard
 │   └── lib/                             # API client & clinical utilities
 ├── backend/                             # Production Python FastAPI + Scikit-learn + XGBoost backend
-│   ├── main.py                          # FastAPI REST endpoints & CORS
+│   ├── .env.example                     # Backend environment variable template
+│   ├── main.py                          # FastAPI REST endpoints, RBAC, & CORS
 │   ├── db/
-│   │   ├── schema.sql                   # Neon PostgreSQL schema (users, health_records, predictions, model_metrics)
+│   │   ├── schema.sql                   # Neon PostgreSQL schema
 │   │   └── database.py                  # psycopg2 SSL connection helper
 │   └── ml/
 │       ├── train.py                     # Scikit-learn / XGBoost calibrated training & ROC/Calibration metrics
@@ -43,6 +56,16 @@ healthpredict-ai/
 ├── render.yaml                          # Render Python Web Service deployment blueprint
 └── .env.example                         # Environment variable template
 ```
+
+---
+
+## Key Capabilities
+
+- **Dedicated Screening Modules**: Separate Type 2 Diabetes Risk (`/api/predict/diabetes`) and Cardiovascular Disease Risk (`/api/predict/cardiovascular`) assessment flows with physiological range validation, units, and clinical tooltips.
+- **Dark Mode & Light Mode**: Persistent `localStorage` (`hp_theme`) theme toggle (`Sun`/`Moon`) defaulting to light mode for first-time users across every view and SVG chart.
+- **Secure Auth & Password Visibility**: scrypt/bcrypt password hashing, confirm-password matching, JWT session authentication, and accessible `Eye`/`EyeOff` password visibility toggles.
+- **Role-Based Admin Dashboard**: Strict server-side (`403`) and UI RBAC guard displaying total registered users, total assessments, condition breakdown, risk distribution, anonymized audit activity, and held-out ML evaluation charts.
+- **Personalized Educational Guidance**: Every prediction pairs SHAP feature attributions with non-causal, educational discussion points and a clear non-diagnostic disclaimer.
 
 ---
 
@@ -66,7 +89,7 @@ healthpredict-ai/
 
 1. Create a free serverless PostgreSQL database at [neon.tech](https://neon.tech).
 2. Copy the connection string (including `?sslmode=require`) into `.env` as `DATABASE_URL`.
-3. Apply the schema (`backend/db/schema.sql`) via Neon SQL Editor or `psql "$DATABASE_URL" -f backend/db/schema.sql`.
+3. Apply the schema (`database/schema.sql`) via Neon SQL Editor or `psql "$DATABASE_URL" -f database/schema.sql`.
 
 ---
 
@@ -85,6 +108,7 @@ Open `http://localhost:3000`. Runs locally with automatic SQLite persistence if 
 # Terminal 1: Python FastAPI Backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp backend/.env.example backend/.env
 python -m backend.ml.train
 uvicorn backend.main:app --reload --port 8000
 
@@ -105,7 +129,7 @@ VITE_API_URL="http://localhost:8000" npm run dev
    - **Start Command**: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
 4. Add environment variables in Render Dashboard:
    - `DATABASE_URL`: Your Neon PostgreSQL URI (`postgresql://...?sslmode=require`)
-   - `JWT_SECRET`: A secure 64-character random hex secret
+   - `SECRET_KEY`: A secure 64-character random hex secret
    - `ALLOWED_ORIGINS`: Your deployed Vercel URL (e.g., `https://healthpredict-ai.vercel.app`)
 
 ### 2. Deploy Frontend on Vercel

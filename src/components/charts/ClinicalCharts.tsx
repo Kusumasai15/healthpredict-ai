@@ -21,7 +21,7 @@ export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartPro
 
   return (
     <div className="space-y-2.5" data-testid="shap-chart">
-      <div className="flex items-center justify-between text-xs text-slate-500 pb-1 border-b border-slate-200">
+      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-200 dark:border-slate-800">
         <span>Feature &amp; Measured Input</span>
         <span>SHAP Probability Shift (pp)</span>
       </div>
@@ -39,25 +39,25 @@ export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartPro
             onMouseEnter={() => setHoveredIdx(idx)}
             onMouseLeave={() => setHoveredIdx(null)}
             className={`rounded-lg px-2.5 py-2 transition-colors ${
-              isHovered ? 'bg-slate-50' : 'bg-transparent'
+              isHovered ? 'bg-slate-50 dark:bg-slate-800/70' : 'bg-transparent'
             }`}
           >
             <div className="flex items-center justify-between gap-4 text-sm">
               <div className="min-w-0 flex items-baseline gap-2">
-                <span className="font-medium text-slate-800 truncate">
+                <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
                   {item.label}
                 </span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                   {item.rawValue} {item.unit}
                 </span>
               </div>
               <span
                 className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
                   isNeutral
-                    ? 'text-slate-500'
+                    ? 'text-slate-500 dark:text-slate-400'
                     : isPositive
-                      ? 'text-rose-700'
-                      : 'text-teal-700'
+                      ? 'text-rose-700 dark:text-rose-400'
+                      : 'text-teal-700 dark:text-teal-400'
                 }`}
               >
                 {pct >= 0 ? '+' : ''}
@@ -65,22 +65,19 @@ export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartPro
               </span>
             </div>
 
-            {/* Diverging center-axis bar */}
             <div className="mt-1.5 grid grid-cols-2 items-center gap-0.5 h-2.5">
-              {/* Left side: risk-decreasing */}
-              <div className="flex justify-end h-full bg-slate-100 rounded-l-sm overflow-hidden">
+              <div className="flex justify-end h-full bg-slate-100 dark:bg-slate-800 rounded-l-sm overflow-hidden">
                 {!isPositive && !isNeutral && (
                   <div
-                    className="h-full bg-teal-600 transition-all duration-200"
+                    className="h-full bg-teal-600 dark:bg-teal-500 transition-all duration-200"
                     style={{ width: `${barWidthPct}%` }}
                   />
                 )}
               </div>
-              {/* Right side: risk-increasing */}
-              <div className="flex justify-start h-full bg-slate-100 rounded-r-sm overflow-hidden">
+              <div className="flex justify-start h-full bg-slate-100 dark:bg-slate-800 rounded-r-sm overflow-hidden">
                 {isPositive && !isNeutral && (
                   <div
-                    className="h-full bg-rose-600 transition-all duration-200"
+                    className="h-full bg-rose-600 dark:bg-rose-500 transition-all duration-200"
                     style={{ width: `${barWidthPct}%` }}
                   />
                 )}
@@ -88,7 +85,7 @@ export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartPro
             </div>
 
             {isHovered && (
-              <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {item.plainExplanation}
               </p>
             )}
@@ -96,9 +93,9 @@ export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartPro
         );
       })}
 
-      <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs text-slate-500">
-        <span className="text-teal-700 font-medium">Decreases Risk (Teal)</span>
-        <span className="text-rose-700 font-medium">Increases Risk (Crimson)</span>
+      <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-teal-700 dark:text-teal-400 font-medium">Decreases Risk (Teal)</span>
+        <span className="text-rose-700 dark:text-rose-400 font-medium">Increases Risk (Crimson)</span>
       </div>
     </div>
   );
@@ -112,9 +109,9 @@ export function RiskDistributionChart({ data }: RiskDistributionProps) {
   const total = data.reduce((sum, d) => sum + d.count, 0);
 
   const colorMap: Record<RiskCategory, string> = {
-    'Low Risk': 'bg-emerald-600',
-    'Moderate Risk': 'bg-amber-500',
-    'High Risk': 'bg-rose-600',
+    'Low Risk': 'bg-emerald-600 dark:bg-emerald-500',
+    'Moderate Risk': 'bg-amber-500 dark:bg-amber-400',
+    'High Risk': 'bg-rose-600 dark:bg-rose-500',
   };
 
   return (
@@ -124,12 +121,12 @@ export function RiskDistributionChart({ data }: RiskDistributionProps) {
         return (
           <div key={item.category} className="space-y-1.5">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-slate-700">{item.category}</span>
-              <span className="font-mono text-xs text-slate-600 tabular-nums">
+              <span className="font-medium text-slate-700 dark:text-slate-300">{item.category}</span>
+              <span className="font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                 {item.count} ({share.toFixed(0)}%)
               </span>
             </div>
-            <div className="h-2.5 w-full rounded-sm bg-slate-100 overflow-hidden">
+            <div className="h-2.5 w-full rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <div
                 className={`h-full ${colorMap[item.category]} transition-all duration-300`}
                 style={{ width: `${Math.max(item.count > 0 ? 4 : 0, share)}%` }}
@@ -146,10 +143,26 @@ interface RocChartProps {
   evaluations: ModelEvaluation[];
 }
 
-const ALG_STROKE: Record<string, { color: string; dash?: string }> = {
-  logistic_regression: { color: '#0d9488' },
-  random_forest: { color: '#1d4ed8' },
-  gradient_boosting: { color: '#0f172a', dash: '5 3' },
+const ALG_THEME: Record<
+  string,
+  { strokeClass: string; fillClass: string; swatchClass: string; dash?: string }
+> = {
+  logistic_regression: {
+    strokeClass: 'stroke-teal-600 dark:stroke-teal-400',
+    fillClass: 'fill-teal-600 dark:fill-teal-400',
+    swatchClass: 'bg-teal-600 dark:bg-teal-400',
+  },
+  random_forest: {
+    strokeClass: 'stroke-blue-700 dark:stroke-blue-400',
+    fillClass: 'fill-blue-700 dark:fill-blue-400',
+    swatchClass: 'bg-blue-700 dark:bg-blue-400',
+  },
+  gradient_boosting: {
+    strokeClass: 'stroke-slate-900 dark:stroke-amber-400',
+    fillClass: 'fill-slate-900 dark:fill-amber-400',
+    swatchClass: 'bg-slate-900 dark:bg-amber-400',
+    dash: '5 3',
+  },
 };
 
 export function RocCurveChart({ evaluations }: RocChartProps) {
@@ -180,7 +193,7 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
               y1={toY(tick)}
               x2={width - padR}
               y2={toY(tick)}
-              stroke="#e2e8f0"
+              className="stroke-slate-200 dark:stroke-slate-700"
               strokeWidth={1}
             />
             <line
@@ -188,14 +201,14 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
               y1={padT}
               x2={toX(tick)}
               y2={height - padB}
-              stroke="#e2e8f0"
+              className="stroke-slate-200 dark:stroke-slate-700"
               strokeWidth={1}
             />
             <text
               x={padL - 8}
               y={toY(tick) + 4}
               textAnchor="end"
-              className="fill-slate-500 text-[10px] font-mono"
+              className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
             >
               {tick.toFixed(2)}
             </text>
@@ -203,20 +216,19 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
               x={toX(tick)}
               y={height - padB + 14}
               textAnchor="middle"
-              className="fill-slate-500 text-[10px] font-mono"
+              className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
             >
               {tick.toFixed(2)}
             </text>
           </g>
         ))}
 
-        {/* Random chance baseline */}
         <line
           x1={toX(0)}
           y1={toY(0)}
           x2={toX(1)}
           y2={toY(1)}
-          stroke="#94a3b8"
+          className="stroke-slate-400 dark:stroke-slate-500"
           strokeDasharray="4 4"
           strokeWidth={1.2}
         />
@@ -226,15 +238,15 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
           const d = pts
             .map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.fpr).toFixed(1)} ${toY(p.tpr).toFixed(1)}`)
             .join(' ');
-          const style = ALG_STROKE[ev.algorithm] ?? { color: '#2563eb' };
+          const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
           return (
             <path
               key={ev.algorithm}
               d={d}
               fill="none"
-              stroke={style.color}
+              className={theme.strokeClass}
               strokeWidth={ev.isSelected ? 2.5 : 1.75}
-              strokeDasharray={style.dash}
+              strokeDasharray={theme.dash}
             />
           );
         })}
@@ -243,7 +255,7 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
           x={padL + plotW / 2}
           y={height - 4}
           textAnchor="middle"
-          className="fill-slate-600 text-[11px]"
+          className="fill-slate-600 dark:fill-slate-400 text-[11px]"
         >
           False Positive Rate (1 - Specificity)
         </text>
@@ -252,21 +264,18 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
           y={padT + plotH / 2}
           textAnchor="middle"
           transform={`rotate(-90 12 ${padT + plotH / 2})`}
-          className="fill-slate-600 text-[11px]"
+          className="fill-slate-600 dark:fill-slate-400 text-[11px]"
         >
           True Positive Rate
         </text>
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
         {evaluations.map((ev) => {
-          const style = ALG_STROKE[ev.algorithm] ?? { color: '#2563eb' };
+          const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
           return (
             <span key={ev.algorithm} className="inline-flex items-center gap-2 font-mono tabular-nums">
-              <span
-                className="inline-block w-4 h-0.5"
-                style={{ backgroundColor: style.color }}
-              />
+              <span className={`inline-block w-4 h-0.5 ${theme.swatchClass}`} />
               <span>
                 {ev.algorithmName} (AUC {ev.rocAuc.toFixed(3)})
               </span>
@@ -310,7 +319,7 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
               y1={toY(tick)}
               x2={width - padR}
               y2={toY(tick)}
-              stroke="#e2e8f0"
+              className="stroke-slate-200 dark:stroke-slate-700"
               strokeWidth={1}
             />
             <line
@@ -318,14 +327,14 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
               y1={padT}
               x2={toX(tick)}
               y2={height - padB}
-              stroke="#e2e8f0"
+              className="stroke-slate-200 dark:stroke-slate-700"
               strokeWidth={1}
             />
             <text
               x={padL - 8}
               y={toY(tick) + 4}
               textAnchor="end"
-              className="fill-slate-500 text-[10px] font-mono"
+              className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
             >
               {tick.toFixed(2)}
             </text>
@@ -333,20 +342,19 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
               x={toX(tick)}
               y={height - padB + 14}
               textAnchor="middle"
-              className="fill-slate-500 text-[10px] font-mono"
+              className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
             >
               {tick.toFixed(2)}
             </text>
           </g>
         ))}
 
-        {/* Ideal calibration diagonal */}
         <line
           x1={toX(0)}
           y1={toY(0)}
           x2={toX(1)}
           y2={toY(1)}
-          stroke="#94a3b8"
+          className="stroke-slate-400 dark:stroke-slate-500"
           strokeDasharray="4 4"
           strokeWidth={1.2}
         />
@@ -360,16 +368,16 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
                 `${i === 0 ? 'M' : 'L'} ${toX(b.meanPredicted).toFixed(1)} ${toY(b.observedPositiveRate).toFixed(1)}`
             )
             .join(' ');
-          const style = ALG_STROKE[ev.algorithm] ?? { color: '#2563eb' };
+          const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
 
           return (
             <g key={ev.algorithm}>
               <path
                 d={d}
                 fill="none"
-                stroke={style.color}
+                className={theme.strokeClass}
                 strokeWidth={ev.isSelected ? 2.5 : 1.75}
-                strokeDasharray={style.dash}
+                strokeDasharray={theme.dash}
               />
               {bins.map((b, idx) => (
                 <circle
@@ -377,7 +385,7 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
                   cx={toX(b.meanPredicted)}
                   cy={toY(b.observedPositiveRate)}
                   r={3.5}
-                  fill={style.color}
+                  className={theme.fillClass}
                 />
               ))}
             </g>
@@ -388,7 +396,7 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
           x={padL + plotW / 2}
           y={height - 4}
           textAnchor="middle"
-          className="fill-slate-600 text-[11px]"
+          className="fill-slate-600 dark:fill-slate-400 text-[11px]"
         >
           Mean Predicted Probability
         </text>
@@ -397,21 +405,18 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
           y={padT + plotH / 2}
           textAnchor="middle"
           transform={`rotate(-90 12 ${padT + plotH / 2})`}
-          className="fill-slate-600 text-[11px]"
+          className="fill-slate-600 dark:fill-slate-400 text-[11px]"
         >
           Observed Positive Fraction
         </text>
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
         {evaluations.map((ev) => {
-          const style = ALG_STROKE[ev.algorithm] ?? { color: '#2563eb' };
+          const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
           return (
             <span key={ev.algorithm} className="inline-flex items-center gap-2 font-mono tabular-nums">
-              <span
-                className="inline-block w-4 h-0.5"
-                style={{ backgroundColor: style.color }}
-              />
+              <span className={`inline-block w-4 h-0.5 ${theme.swatchClass}`} />
               <span>
                 {ev.algorithmName} (Brier {ev.brierScore.toFixed(3)})
               </span>

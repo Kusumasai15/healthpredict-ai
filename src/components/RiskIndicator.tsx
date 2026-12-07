@@ -11,19 +11,19 @@ export function RiskIndicator({ category, size = 'sm' }: RiskIndicatorProps) {
     category === 'Low Risk'
       ? {
           icon: CheckCircle2,
-          textColor: 'text-emerald-700',
-          bg: 'bg-emerald-50 border-emerald-200',
+          textColor: 'text-emerald-700 dark:text-emerald-400',
+          bg: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800',
         }
       : category === 'Moderate Risk'
         ? {
             icon: Info,
-            textColor: 'text-amber-700',
-            bg: 'bg-amber-50 border-amber-200',
+            textColor: 'text-amber-700 dark:text-amber-400',
+            bg: 'bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800',
           }
         : {
             icon: AlertTriangle,
-            textColor: 'text-rose-700',
-            bg: 'bg-rose-50 border-rose-200',
+            textColor: 'text-rose-700 dark:text-rose-400',
+            bg: 'bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800',
           };
 
   const Icon = config.icon;

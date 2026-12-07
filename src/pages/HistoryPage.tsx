@@ -68,9 +68,9 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
   return (
     <div className="space-y-6">
       {/* Filter Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(
               [
                 ['all', 'All Conditions'],
@@ -84,8 +84,8 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                 onClick={() => setConditionFilter(val)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   conditionFilter === val
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 {label}
@@ -102,7 +102,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
             onChange={(e) =>
               setRiskFilter(e.target.value as 'all' | 'Low Risk' | 'Moderate Risk' | 'High Risk')
             }
-            className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
             <option value="all">All Risk Tiers</option>
             <option value="Low Risk">Low Risk</option>
@@ -121,49 +121,64 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by model or summary..."
-            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="border border-rose-200 bg-rose-50 text-rose-800 rounded-xl p-4 text-sm">
+        <div
+          role="alert"
+          className="border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 rounded-xl p-4 text-sm"
+        >
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3" aria-busy="true">
+        <div
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3"
+          aria-busy="true"
+        >
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-12 bg-slate-100 rounded-lg animate-pulse" />
+            <div key={n} className="h-12 bg-slate-100 dark:bg-slate-800 rounded-lg animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-3">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {records.length === 0 ? 'No Saved Assessments Yet' : 'No Matching Assessments'}
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             {records.length === 0
               ? 'Submitted assessments are saved automatically to your account history.'
               : 'Adjust your condition, risk tier, or search filters to view records.'}
           </p>
           {records.length === 0 && (
-            <button
-              type="button"
-              onClick={() => onNavigate('assess')}
-              className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
-            >
-              Run First Assessment
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('assess-diabetes')}
+                className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+              >
+                Run Diabetes Assessment
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('assess-cardiovascular')}
+                className="px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              >
+                Run Cardiovascular Assessment
+              </button>
+            </div>
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-5 font-medium">Date</th>
                   <th className="py-3 px-4 font-medium">Condition</th>
                   <th className="py-3 px-4 font-medium">Algorithm</th>
@@ -172,22 +187,25 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                   <th className="py-3 px-5 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {filtered.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-5 font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">
+                  <tr
+                    key={rec.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3.5 px-5 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap tabular-nums">
                       {new Date(rec.createdAt).toLocaleString()}
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-900 whitespace-nowrap">
+                    <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {rec.conditionLabel}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {rec.algorithmName}
                     </td>
                     <td className="py-3.5 px-4">
                       <RiskIndicator category={rec.riskCategory} />
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-slate-900">
+                    <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                       {(rec.probability * 100).toFixed(1)}%
                     </td>
                     <td className="py-3.5 px-5 text-right">
@@ -196,7 +214,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                           type="button"
                           onClick={() => onInspectRecord(rec)}
                           aria-label={`View prediction details for assessment ${rec.id}`}
-                          className="text-xs font-medium text-blue-700 hover:underline whitespace-nowrap"
+                          className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
                         >
                           View Details
                         </button>
@@ -205,7 +223,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                           disabled={deletingId === rec.id}
                           onClick={() => handleDelete(rec.id)}
                           aria-label={`Delete assessment ${rec.id}`}
-                          className="p-1.5 text-slate-400 hover:text-rose-700 rounded-md transition-colors disabled:opacity-50"
+                          className="p-1.5 text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 rounded-md transition-colors disabled:opacity-50"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>

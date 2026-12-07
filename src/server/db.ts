@@ -42,11 +42,20 @@ export interface SavedPredictionRecord {
   createdAt: string;
 }
 
+export interface AuditActivityItem {
+  id: number;
+  action: string;
+  resourceType: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
 export interface AggregateStats {
   totalPredictions: number;
   totalUsers: number;
   byCondition: { condition: ConditionId; count: number; avgProbability: number }[];
   byRiskCategory: { category: RiskCategory; count: number }[];
+  recentActivity: AuditActivityItem[];
 }
 
 interface SqlDriver {
@@ -127,6 +136,15 @@ function createSqliteDriver(): SqlDriver {
           is_selected INTEGER NOT NULL DEFAULT 0,
           evaluated_at TEXT NOT NULL DEFAULT (datetime('now')),
           UNIQUE(condition_type, algorithm)
+        );
+
+        CREATE TABLE IF NOT EXISTS audit_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          action TEXT NOT NULL,
+          resource_type TEXT NOT NULL,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
       `);
     },
@@ -218,6 +236,15 @@ function createPostgresDriver(connectionString: string): SqlDriver {
           is_selected BOOLEAN NOT NULL DEFAULT FALSE,
           evaluated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE(condition_type, algorithm)
+        );
+
+        CREATE TABLE IF NOT EXISTS audit_logs (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          action TEXT NOT NULL,
+          resource_type TEXT NOT NULL,
+          metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
     },
@@ -690,6 +717,17 @@ export async function getSystemAggregateStats(): Promise<AggregateStats> {
     `SELECT risk_category, COUNT(*) AS count
      FROM predictions GROUP BY risk_category`
   );
+  const auditRows = await driver.query<{
+    id: number;
+    action: string;
+    resource_type: string;
+    metadata_json: unknown;
+    created_at: string;
+  }>(
+    `SELECT id, action, resource_type, metadata_json, created_at
+     FROM audit_logs
+     ORDER BY id DESC LIMIT 12`
+  );
 
   return {
     totalPredictions: Number(predCountRow?.count ?? 0),
@@ -703,5 +741,35 @@ export async function getSystemAggregateStats(): Promise<AggregateStats> {
       category: r.risk_category,
       count: Number(r.count),
     })),
+    recentActivity: auditRows.map((a) => ({
+      id: Number(a.id),
+      action: String(a.action),
+      resourceType: String(a.resource_type),
+      metadata: parseJsonColumn<Record<string, unknown>>(a.metadata_json),
+      createdAt: new Date(String(a.created_at)).toISOString(),
+    })),
   };
+}
+
+export async function logAuditEvent(params: {
+  userId?: number | null;
+  action: string;
+  resourceType: string;
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    const driver = await getDriver();
+    await driver.execute(
+      `INSERT INTO audit_logs (user_id, action, resource_type, metadata_json)
+       VALUES ($1, $2, $3, $4)`,
+      [
+        params.userId ?? null,
+        params.action,
+        params.resourceType,
+        JSON.stringify(params.metadata ?? {}),
+      ]
+    );
+  } catch (err) {
+    console.error('Audit log insert failed:', err);
+  }
 }

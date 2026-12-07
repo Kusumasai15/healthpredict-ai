@@ -40,6 +40,14 @@ export interface DashboardPayload {
   recentPredictions: SavedPredictionRecord[];
 }
 
+export interface AuditActivityItem {
+  id: number;
+  action: string;
+  resourceType: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
 export interface AdminMetricsPayload {
   trainedAt: string;
   conditions: {
@@ -59,6 +67,7 @@ export interface AdminMetricsPayload {
     totalUsers: number;
     byCondition: { condition: ConditionId; count: number; avgProbability: number }[];
     byRiskCategory: { category: RiskCategory; count: number }[];
+    recentActivity: AuditActivityItem[];
   };
 }
 
@@ -136,21 +145,26 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  register: (fullName: string, email: string, password: string) =>
+  register: (fullName: string, email: string, password: string, confirmPassword: string) =>
     apiFetch<{ user: AuthUser; token: string }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ fullName, email, password }),
+      body: JSON.stringify({ fullName, email, password, confirmPassword }),
     }),
   logout: () => apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
-  getDashboard: () => apiFetch<DashboardPayload>('/api/dashboard'),
-  predict: (payload: Record<string, unknown>) =>
-    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>('/api/predict', {
+  getDashboard: () => apiFetch<DashboardPayload>('/api/dashboard/summary'),
+  predictDiabetes: (payload: Record<string, unknown>) =>
+    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>('/api/predict/diabetes', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  listPredictions: () => apiFetch<{ predictions: SavedPredictionRecord[] }>('/api/predictions'),
+  predictCardiovascular: (payload: Record<string, unknown>) =>
+    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>('/api/predict/cardiovascular', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listPredictions: () => apiFetch<{ predictions: SavedPredictionRecord[] }>('/api/predictions/history'),
   getPrediction: (id: number) => apiFetch<{ record: SavedPredictionRecord }>(`/api/predictions/${id}`),
   deletePrediction: (id: number) =>
     apiFetch<{ ok: boolean }>(`/api/predictions/${id}`, { method: 'DELETE' }),
-  getAdminMetrics: () => apiFetch<AdminMetricsPayload>('/api/admin/metrics'),
+  getAdminMetrics: () => apiFetch<AdminMetricsPayload>('/api/admin/summary'),
 };

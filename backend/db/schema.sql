@@ -1,5 +1,5 @@
 -- HealthPredict AI — Neon Serverless PostgreSQL Schema
--- Tables: users, health_records, predictions, model_metrics
+-- Tables: users, health_records, predictions, model_metrics, audit_logs
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS predictions (
   condition_type TEXT NOT NULL CHECK (condition_type IN ('diabetes', 'cardiovascular')),
   algorithm_used TEXT NOT NULL,
   algorithm_name TEXT NOT NULL,
+  model_version TEXT NOT NULL DEFAULT '1.0.0',
   risk_probability DOUBLE PRECISION NOT NULL,
   base_probability DOUBLE PRECISION NOT NULL,
   risk_category TEXT NOT NULL CHECK (risk_category IN ('Low Risk', 'Moderate Risk', 'High Risk')),
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS model_metrics (
   condition_type TEXT NOT NULL CHECK (condition_type IN ('diabetes', 'cardiovascular')),
   algorithm TEXT NOT NULL,
   algorithm_name TEXT NOT NULL,
+  model_version TEXT NOT NULL DEFAULT '1.0.0',
   dataset_name TEXT NOT NULL,
   train_samples INTEGER NOT NULL,
   test_samples INTEGER NOT NULL,
@@ -61,6 +63,16 @@ CREATE TABLE IF NOT EXISTS model_metrics (
   UNIQUE (condition_type, algorithm)
 );
 
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  resource_type TEXT NOT NULL,
+  metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_health_records_user_id ON health_records(user_id);
 CREATE INDEX IF NOT EXISTS idx_predictions_user_created ON predictions(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_model_metrics_condition ON model_metrics(condition_type);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);

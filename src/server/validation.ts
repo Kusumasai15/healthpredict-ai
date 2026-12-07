@@ -33,6 +33,8 @@ export function validateRegistration(body: Record<string, unknown>): {
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body.password === 'string' ? body.password : '';
+  const confirmPassword =
+    typeof body.confirmPassword === 'string' ? body.confirmPassword : undefined;
 
   if (fullName.length < 2 || fullName.length > 80) {
     errors.push({ field: 'fullName', message: 'Full name must be between 2 and 80 characters.' });
@@ -42,6 +44,9 @@ export function validateRegistration(body: Record<string, unknown>): {
   }
   if (password.length < 8 || password.length > 128) {
     errors.push({ field: 'password', message: 'Password must be at least 8 characters long.' });
+  }
+  if (confirmPassword !== undefined && confirmPassword !== password) {
+    errors.push({ field: 'confirmPassword', message: 'Passwords do not match.' });
   }
 
   if (errors.length > 0) return { errors };
