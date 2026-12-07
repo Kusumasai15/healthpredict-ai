@@ -16,11 +16,26 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
+    let active = true;
     api
       .getPublicOverview()
-      .then(setOverview)
-      .catch(() => setOverview(null));
+      .then((payload) => {
+        if (active && payload && Array.isArray(payload.conditions)) {
+          setOverview(payload);
+        }
+      })
+      .catch(() => {
+        if (active) setOverview(null);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const conditions =
+    Array.isArray(overview?.conditions) && overview.conditions.length > 0
+      ? overview.conditions
+      : null;
 
   const primaryAction = () => {
     onNavigate(user ? 'dashboard' : 'auth');
@@ -140,29 +155,31 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
             id="benchmarks"
             className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {overview?.conditions.map((c) => (
-              <button
-                key={c.condition}
-                type="button"
-                onClick={() =>
-                  onNavigate(c.condition === 'diabetes' ? 'assess-diabetes' : 'assess-cardiovascular')
-                }
-                aria-label={`Open ${c.title} assessment`}
-                className="clickable-card rounded-xl p-4 pr-10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1 w-full"
-              >
-                <ArrowUpRight
-                  className="card-arrow w-4 h-4 absolute top-4 right-4"
-                  aria-hidden="true"
-                />
-                <p className="text-xs text-slate-500 dark:text-slate-400">{c.datasetName}</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {c.rocAuc.toFixed(3)} ROC-AUC
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {c.selectedAlgorithm} · n={c.totalRows} · F1 {c.f1Score.toFixed(3)}
-                </p>
-              </button>
-            )) ?? (
+            {conditions ? (
+              conditions.map((c) => (
+                <button
+                  key={c.condition}
+                  type="button"
+                  onClick={() =>
+                    onNavigate(c.condition === 'diabetes' ? 'assess-diabetes' : 'assess-cardiovascular')
+                  }
+                  aria-label={`Open ${c.title} assessment`}
+                  className="clickable-card rounded-xl p-4 pr-10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1 w-full"
+                >
+                  <ArrowUpRight
+                    className="card-arrow w-4 h-4 absolute top-4 right-4"
+                    aria-hidden="true"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{c.datasetName}</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                    {Number(c.rocAuc ?? 0).toFixed(3)} ROC-AUC
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {c.selectedAlgorithm} · n={c.totalRows} · F1 {Number(c.f1Score ?? 0).toFixed(3)}
+                  </p>
+                </button>
+              ))
+            ) : (
               <>
                 <button
                   type="button"

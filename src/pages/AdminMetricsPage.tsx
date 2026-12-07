@@ -20,7 +20,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
   const [loading, setLoading] = useState(user.role === 'admin');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadMetrics = () => {
     if (user.role !== 'admin') {
       setLoading(false);
       return;
@@ -36,6 +36,10 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
         setError(err instanceof Error ? err.message : 'Unable to load admin summary.');
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadMetrics();
   }, [user.role]);
 
   if (user.role !== 'admin') {
@@ -74,23 +78,40 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
     );
   }
 
-  if (error || !data) {
+  if (error || !data || !data.conditions?.[selectedCondition]) {
     return (
       <div
         role="alert"
-        className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-xl p-6 text-sm text-rose-800 dark:text-rose-200"
+        className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-xl p-6 space-y-3 text-sm text-rose-800 dark:text-rose-200"
       >
-        {error || 'Unable to load model evaluation metrics.'}
+        <p>{error || 'Unable to load model evaluation metrics.'}</p>
+        <button
+          type="button"
+          onClick={loadMetrics}
+          className="interactive-btn px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+        >
+          Retry
+        </button>
       </div>
     );
   }
 
   const bundle = data.conditions[selectedCondition];
-  const activeEval =
-    bundle.evaluations.find((e) => e.isSelected) ?? bundle.evaluations[0];
+  const evaluations = Array.isArray(bundle.evaluations) ? bundle.evaluations : [];
+  const activeEval = evaluations.find((e) => e.isSelected) ?? evaluations[0];
 
-  const diabetesStats = data.aggregateStats.byCondition.find((c) => c.condition === 'diabetes');
-  const cardioStats = data.aggregateStats.byCondition.find((c) => c.condition === 'cardiovascular');
+  const byCondition = Array.isArray(data.aggregateStats?.byCondition)
+    ? data.aggregateStats.byCondition
+    : [];
+  const byRiskCategory = Array.isArray(data.aggregateStats?.byRiskCategory)
+    ? data.aggregateStats.byRiskCategory
+    : [];
+  const recentActivity = Array.isArray(data.aggregateStats?.recentActivity)
+    ? data.aggregateStats.recentActivity
+    : [];
+
+  const diabetesStats = byCondition.find((c) => c.condition === 'diabetes');
+  const cardioStats = byCondition.find((c) => c.condition === 'cardiovascular');
 
   const jumpToCohort = (condition: ConditionId) => {
     setSelectedCondition(condition);
@@ -173,7 +194,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
               Aggregate risk category counts across all saved assessments
             </p>
           </div>
-          <RiskDistributionChart data={data.aggregateStats.byRiskCategory} />
+          <RiskDistributionChart data={byRiskCategory} />
         </section>
 
         <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
@@ -186,7 +207,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
             </p>
           </div>
 
-          {data.aggregateStats.recentActivity.length === 0 ? (
+          {recentActivity.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400 py-4">
               No audit events recorded yet.
             </p>
@@ -202,7 +223,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                  {data.aggregateStats.recentActivity.slice(0, 8).map((ev) => (
+                  {recentActivity.slice(0, 8).map((ev) => (
                     <tr
                       key={ev.id}
                       className="interactive-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -297,7 +318,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-              {bundle.evaluations.map((ev) => (
+              {evaluations.map((ev) => (
                 <tr
                   key={ev.algorithm}
                   className={
@@ -350,7 +371,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
               True positive rate vs false positive rate across classification thresholds
             </p>
           </div>
-          <RocCurveChart evaluations={bundle.evaluations} />
+          <RocCurveChart evaluations={evaluations} />
         </section>
 
         <section className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
@@ -362,12 +383,13 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
               Mean predicted probability vs observed positive rate across 5 probability bins
             </p>
           </div>
-          <CalibrationCurveChart evaluations={bundle.evaluations} />
+          <CalibrationCurveChart evaluations={evaluations} />
         </section>
       </div>
 
       {/* Dataset Metadata, Confusion Matrix & Limitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {activeEval && (
         <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -413,6 +435,7 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
             </div>
           </div>
         </section>
+        )}
 
         <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div>
@@ -446,11 +469,13 @@ export function AdminMetricsPage({ user, onNavigate }: AdminMetricsPageProps) {
           </div>
 
           <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 list-disc pl-5">
-            {bundle.metadata.limitations.map((lim, i) => (
-              <li key={i} className="leading-relaxed">
-                {lim}
-              </li>
-            ))}
+            {(Array.isArray(bundle.metadata?.limitations) ? bundle.metadata.limitations : []).map(
+              (lim, i) => (
+                <li key={i} className="leading-relaxed">
+                  {lim}
+                </li>
+              )
+            )}
           </ul>
         </section>
       </div>

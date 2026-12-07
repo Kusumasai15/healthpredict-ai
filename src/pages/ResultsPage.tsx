@@ -21,7 +21,8 @@ interface EducationalSuggestion {
 function buildEducationalSuggestions(record: SavedPredictionRecord): EducationalSuggestion[] {
   const suggestions: EducationalSuggestion[] = [];
   const seenTopics = new Set<string>();
-  const positiveDrivers = record.attributions.filter((a) => a.direction === 'increases_risk');
+  const attributions = Array.isArray(record.attributions) ? record.attributions : [];
+  const positiveDrivers = attributions.filter((a) => a.direction === 'increases_risk');
 
   const add = (topic: string, guidance: string) => {
     if (seenTopics.has(topic)) return;
@@ -138,10 +139,14 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
     );
   }
 
-  const probPct = (record.probability * 100).toFixed(1);
-  const basePct = (record.baseProbability * 100).toFixed(1);
-  const deltaPct = ((record.probability - record.baseProbability) * 100).toFixed(1);
-  const topAttributions = record.attributions.slice(0, 6);
+  const probPct = (Number(record.probability ?? 0) * 100).toFixed(1);
+  const basePct = (Number(record.baseProbability ?? 0) * 100).toFixed(1);
+  const deltaPct = (
+    (Number(record.probability ?? 0) - Number(record.baseProbability ?? 0)) *
+    100
+  ).toFixed(1);
+  const attributions = Array.isArray(record.attributions) ? record.attributions : [];
+  const topAttributions = attributions.slice(0, 6);
   const educationalSuggestions = buildEducationalSuggestions(record);
   const repeatRoute: AppRoute =
     record.condition === 'diabetes' ? 'assess-diabetes' : 'assess-cardiovascular';
@@ -212,7 +217,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
               cohort baseline ({basePct}%).
             </p>
           </div>
-          <ShapWaterfallChart attributions={record.attributions} maxItems={10} />
+          <ShapWaterfallChart attributions={attributions} maxItems={10} />
         </section>
 
         <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
@@ -255,7 +260,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
               Recorded Input Snapshot
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              {Object.entries(record.inputs)
+              {Object.entries(record.inputs ?? {})
                 .filter(([, v]) => v !== undefined && v !== null && v !== '')
                 .slice(0, 8)
                 .map(([key, val]) => (

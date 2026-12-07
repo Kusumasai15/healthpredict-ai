@@ -24,26 +24,24 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const loadDashboard = () => {
     setLoading(true);
     api
       .getDashboard()
       .then((res) => {
-        if (active) {
-          setData(res);
-          setError(null);
-        }
+        setData(res);
+        setError(null);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
+        setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        setLoading(false);
       });
-    return () => {
-      active = false;
-    };
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
   if (loading) {
@@ -75,14 +73,31 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {error || 'Unable to load analytics.'}
         </p>
+        <button
+          type="button"
+          onClick={loadDashboard}
+          className="interactive-btn px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+        >
+          Retry
+        </button>
       </div>
     );
   }
 
+  const conditionDistribution = Array.isArray(data.conditionDistribution)
+    ? data.conditionDistribution
+    : [];
+  const riskDistribution = Array.isArray(data.riskDistribution)
+    ? data.riskDistribution
+    : [];
+  const recentPredictions = Array.isArray(data.recentPredictions)
+    ? data.recentPredictions
+    : [];
+
   const diabetesCount =
-    data.conditionDistribution.find((c) => c.condition === 'diabetes')?.count ?? 0;
+    conditionDistribution.find((c) => c.condition === 'diabetes')?.count ?? 0;
   const cardioCount =
-    data.conditionDistribution.find((c) => c.condition === 'cardiovascular')?.count ?? 0;
+    conditionDistribution.find((c) => c.condition === 'cardiovascular')?.count ?? 0;
 
   return (
     <div className="space-y-8">
@@ -142,8 +157,8 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
         <button
           type="button"
           onClick={() => {
-            if (data.recentPredictions[0]) {
-              onInspectRecord(data.recentPredictions[0]);
+            if (recentPredictions[0]) {
+              onInspectRecord(recentPredictions[0]);
             } else {
               onNavigate('results');
             }
@@ -159,7 +174,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
             Mean Estimated Risk
           </p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
-            {(data.averageProbability * 100).toFixed(1)}%
+            {(Number(data.averageProbability ?? 0) * 100).toFixed(1)}%
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">Open latest SHAP results</p>
         </button>
@@ -245,14 +260,14 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
                 Breakdown across Low (&lt;30%), Moderate (30–65%), and High (&ge;65%) thresholds
               </p>
             </div>
-            <RiskDistributionChart data={data.riskDistribution} />
+            <RiskDistributionChart data={riskDistribution} />
 
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Assessments by Condition
               </p>
               <div className="grid grid-cols-2 gap-3">
-                {data.conditionDistribution.map((c) => (
+                {conditionDistribution.map((c) => (
                   <button
                     key={c.condition}
                     type="button"
@@ -307,7 +322,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                  {data.recentPredictions.map((rec) => (
+                  {recentPredictions.map((rec) => (
                     <tr
                       key={rec.id}
                       tabIndex={0}

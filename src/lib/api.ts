@@ -96,7 +96,12 @@ export function setStoredToken(token: string | null): void {
   inMemoryToken = token;
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+interface ApiFetchOptions extends RequestInit {
+  timeoutMs?: number;
+}
+
+async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const { timeoutMs = 20000, ...init } = options;
   const token = getStoredToken();
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body) {
@@ -106,53 +111,113 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  if (init.signal) {
+    if (init.signal.aborted) {
+      controller.abort();
+    } else {
+      init.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+  }
 
-  const data = await res.json().catch(() => ({}));
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error(
+        'Backend request timed out. If the API server is waking up from idle, wait a few seconds and try again.'
+      );
+    }
+    throw new Error(
+      API_BASE
+        ? 'Unable to connect to the HealthPredict AI backend API. Verify the backend server is online and allows requests from this origin.'
+        : 'Unable to reach the HealthPredict AI backend API.'
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      API_BASE
+        ? `Backend API returned an unexpected non-JSON response (${res.status}). Check your VITE_API_URL configuration.`
+        : 'Backend API is not connected to this deployment. Set VITE_API_URL to your deployed backend service URL.'
+    );
+  }
+
+  const data = await res.json().catch(() => null);
+  if (!data || typeof data !== 'object') {
+    throw new Error(`Invalid JSON payload received from backend (${res.status}).`);
+  }
+
   if (!res.ok) {
+    const errRecord = data as {
+      error?: unknown;
+      detail?: unknown;
+      issues?: { field: string; message: string }[];
+    };
     const message =
-      typeof data?.error === 'string'
-        ? data.error
-        : typeof data?.detail === 'string'
-          ? data.detail
+      typeof errRecord.error === 'string'
+        ? errRecord.error
+        : typeof errRecord.detail === 'string'
+          ? errRecord.detail
           : `Request failed (${res.status})`;
-    const err = new Error(message) as Error & { status?: number; issues?: { field: string; message: string }[] };
+    const err = new Error(message) as Error & {
+      status?: number;
+      issues?: { field: string; message: string }[];
+    };
     err.status = res.status;
-    err.issues = data?.issues;
+    err.issues = errRecord.issues;
     throw err;
   }
+
   return data as T;
 }
 
 export const api = {
-  getPublicOverview: () => apiFetch<PublicOverviewPayload>('/api/public/overview'),
-  getMe: () => apiFetch<{ user: AuthUser | null }>('/api/auth/me'),
+  getPublicOverview: () =>
+    apiFetch<PublicOverviewPayload>('/api/public/overview', { timeoutMs: 5000 }),
+  getMe: () => apiFetch<{ user: AuthUser | null }>('/api/auth/me', { timeoutMs: 5000 }),
   login: (email: string, password: string) =>
     apiFetch<{ user: AuthUser; token: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+      timeoutMs: 35000,
     }),
   register: (fullName: string, email: string, password: string, confirmPassword: string) =>
     apiFetch<{ user: AuthUser; token: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ fullName, email, password, confirmPassword }),
+      timeoutMs: 35000,
     }),
-  logout: () => apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  logout: () => apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST', timeoutMs: 8000 }),
   getDashboard: () => apiFetch<DashboardPayload>('/api/dashboard/summary'),
   predictDiabetes: (payload: Record<string, unknown>) =>
-    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>('/api/predict/diabetes', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>(
+      '/api/predict/diabetes',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        timeoutMs: 30000,
+      }
+    ),
   predictCardiovascular: (payload: Record<string, unknown>) =>
-    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>('/api/predict/cardiovascular', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    apiFetch<{ prediction: PredictionResult; record: SavedPredictionRecord }>(
+      '/api/predict/cardiovascular',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        timeoutMs: 30000,
+      }
+    ),
   listPredictions: () => apiFetch<{ predictions: SavedPredictionRecord[] }>('/api/predictions/history'),
   getPrediction: (id: number) => apiFetch<{ record: SavedPredictionRecord }>(`/api/predictions/${id}`),
   deletePrediction: (id: number) =>

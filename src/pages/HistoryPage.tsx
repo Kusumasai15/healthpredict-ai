@@ -23,7 +23,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
     api
       .listPredictions()
       .then((res) => {
-        setRecords(res.predictions);
+        setRecords(Array.isArray(res?.predictions) ? res.predictions : []);
         setError(null);
       })
       .catch((err) => {
@@ -129,9 +129,16 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
       {error && (
         <div
           role="alert"
-          className="border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 rounded-xl p-4 text-sm"
+          className="border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 rounded-xl p-4 text-sm flex items-center justify-between gap-4"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadHistory}
+            className="interactive-btn px-3 py-1.5 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded-md shrink-0"
+          >
+            Retry
+          </button>
         </div>
       )}
 

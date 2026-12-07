@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, type AppRoute } from './components/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { api, setStoredToken, type AuthUser, type SavedPredictionRecord } from './lib/api';
 import type { PredictionResult } from './ml/types';
 import { AuthPage } from './pages/AuthPage';
@@ -81,12 +82,40 @@ function pathToRoute(pathname: string): AppRoute {
   return 'landing';
 }
 
+const VALID_PROTECTED_ROUTES: AppRoute[] = [
+  'dashboard',
+  'assess-diabetes',
+  'assess-cardiovascular',
+  'results',
+  'history',
+  'admin',
+];
+
+function getInitialRouteIntent() {
+  const params = new URLSearchParams(window.location.search);
+  const autostart = params.get('autostart') === '1';
+  const rawHash = window.location.hash.replace('#', '');
+  const normalizedHash = (rawHash === 'assess' ? 'assess-diabetes' : rawHash) as AppRoute;
+  const pathnameRoute = pathToRoute(window.location.pathname);
+
+  const initialTargetRoute: AppRoute | null = VALID_PROTECTED_ROUTES.includes(normalizedHash)
+    ? normalizedHash
+    : VALID_PROTECTED_ROUTES.includes(pathnameRoute)
+      ? pathnameRoute
+      : null;
+
+  return { autostart, initialTargetRoute };
+}
+
 export default function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
 
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [checkingSession, setCheckingSession] = useState<boolean>(() => {
+    const { autostart, initialTargetRoute } = getInitialRouteIntent();
+    return Boolean(autostart || initialTargetRoute);
+  });
   const [pendingRoute, setPendingRoute] = useState<AppRoute | null>(null);
   const [activeRecord, setActiveRecord] = useState<SavedPredictionRecord | null>(null);
   const [activeDisclaimer, setActiveDisclaimer] = useState<string | undefined>(undefined);
@@ -94,24 +123,7 @@ export default function App() {
   const activeRoute = pathToRoute(location.pathname);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const autostart = params.get('autostart') === '1';
-    const rawHash = window.location.hash.replace('#', '');
-    const normalizedHash = (rawHash === 'assess' ? 'assess-diabetes' : rawHash) as AppRoute;
-    const validProtectedRoutes: AppRoute[] = [
-      'dashboard',
-      'assess-diabetes',
-      'assess-cardiovascular',
-      'results',
-      'history',
-      'admin',
-    ];
-
-    const initialTargetRoute: AppRoute | null = validProtectedRoutes.includes(normalizedHash)
-      ? normalizedHash
-      : validProtectedRoutes.includes(pathToRoute(window.location.pathname))
-        ? pathToRoute(window.location.pathname)
-        : null;
+    const { autostart, initialTargetRoute } = getInitialRouteIntent();
 
     api
       .getMe()
@@ -141,7 +153,10 @@ export default function App() {
         }
       })
       .catch(() => {
-        if (autostart) {
+        if (autostart || initialTargetRoute) {
+          if (initialTargetRoute) {
+            setPendingRoute(initialTargetRoute);
+          }
           routerNavigate(ROUTE_PATHS.auth, { replace: true });
         }
       })
@@ -264,7 +279,8 @@ export default function App() {
       : 'dashboard';
 
   return (
-    <Routes>
+    <ErrorBoundary resetKey={location.pathname}>
+      <Routes>
       <Route path="/" element={<LandingPage user={user} onNavigate={navigate} />} />
       <Route
         path="/auth"
@@ -336,6 +352,7 @@ export default function App() {
         )}
       />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </ErrorBoundary>
   );
 }

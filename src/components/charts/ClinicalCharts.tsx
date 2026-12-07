@@ -13,7 +13,8 @@ interface ShapChartProps {
 
 export function ShapWaterfallChart({ attributions, maxItems = 10 }: ShapChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const items = attributions.slice(0, maxItems);
+  const safeAttributions = Array.isArray(attributions) ? attributions : [];
+  const items = safeAttributions.slice(0, maxItems);
   const maxAbs = Math.max(
     1,
     ...items.map((a) => Math.abs(a.probabilityImpactPct))
@@ -106,7 +107,8 @@ interface RiskDistributionProps {
 }
 
 export function RiskDistributionChart({ data }: RiskDistributionProps) {
-  const total = data.reduce((sum, d) => sum + d.count, 0);
+  const safeData = Array.isArray(data) ? data : [];
+  const total = safeData.reduce((sum, d) => sum + d.count, 0);
 
   const colorMap: Record<RiskCategory, string> = {
     'Low Risk': 'bg-emerald-600 dark:bg-emerald-500',
@@ -116,7 +118,7 @@ export function RiskDistributionChart({ data }: RiskDistributionProps) {
 
   return (
     <div className="space-y-4" data-testid="risk-distribution-chart">
-      {data.map((item) => {
+      {safeData.map((item) => {
         const share = total > 0 ? (item.count / total) * 100 : 0;
         return (
           <div key={item.category} className="space-y-1.5">
@@ -233,8 +235,8 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
           strokeWidth={1.2}
         />
 
-        {evaluations.map((ev) => {
-          const pts = [...ev.rocCurve].sort((a, b) => a.fpr - b.fpr);
+        {(Array.isArray(evaluations) ? evaluations : []).map((ev) => {
+          const pts = [...(Array.isArray(ev.rocCurve) ? ev.rocCurve : [])].sort((a, b) => a.fpr - b.fpr);
           const d = pts
             .map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.fpr).toFixed(1)} ${toY(p.tpr).toFixed(1)}`)
             .join(' ');
@@ -271,13 +273,13 @@ export function RocCurveChart({ evaluations }: RocChartProps) {
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-        {evaluations.map((ev) => {
+        {(Array.isArray(evaluations) ? evaluations : []).map((ev) => {
           const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
           return (
             <span key={ev.algorithm} className="inline-flex items-center gap-2 font-mono tabular-nums">
               <span className={`inline-block w-4 h-0.5 ${theme.swatchClass}`} />
               <span>
-                {ev.algorithmName} (AUC {ev.rocAuc.toFixed(3)})
+                {ev.algorithmName} (AUC {Number(ev.rocAuc ?? 0).toFixed(3)})
               </span>
             </span>
           );
@@ -359,8 +361,10 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
           strokeWidth={1.2}
         />
 
-        {evaluations.map((ev) => {
-          const bins = ev.calibrationCurve.filter((b: CalibrationBin) => b.count > 0);
+        {(Array.isArray(evaluations) ? evaluations : []).map((ev) => {
+          const bins = (Array.isArray(ev.calibrationCurve) ? ev.calibrationCurve : []).filter(
+            (b: CalibrationBin) => b.count > 0
+          );
           if (bins.length === 0) return null;
           const d = bins
             .map(
@@ -412,13 +416,13 @@ export function CalibrationCurveChart({ evaluations }: CalibrationChartProps) {
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-        {evaluations.map((ev) => {
+        {(Array.isArray(evaluations) ? evaluations : []).map((ev) => {
           const theme = ALG_THEME[ev.algorithm] ?? ALG_THEME.random_forest;
           return (
             <span key={ev.algorithm} className="inline-flex items-center gap-2 font-mono tabular-nums">
               <span className={`inline-block w-4 h-0.5 ${theme.swatchClass}`} />
               <span>
-                {ev.algorithmName} (Brier {ev.brierScore.toFixed(3)})
+                {ev.algorithmName} (Brier {Number(ev.brierScore ?? 0).toFixed(3)})
               </span>
             </span>
           );
