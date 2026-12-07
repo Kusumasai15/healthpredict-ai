@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: healthpredict-ai-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m backend.ml.train
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false

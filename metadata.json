@@ -1,0 +1,6 @@
+{
+  "name": "HealthPredict AI",
+  "description": "Educational and research-oriented AI-powered healthcare disease risk prediction and SHAP explainability platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

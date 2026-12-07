@@ -1,0 +1,375 @@
+import 'dotenv/config';
+import express from 'express';
+import path from 'node:path';
+import { createServer as createViteServer } from 'vite';
+import {
+  getTrainedSystem,
+  predictCardiovascularRisk,
+  predictDiabetesRisk,
+} from './src/ml/trainer';
+import {
+  hashPassword,
+  requireAuth,
+  SESSION_COOKIE_NAME,
+  signSessionToken,
+  verifyPassword,
+  verifySessionToken,
+  extractTokenFromRequest,
+  type AuthenticatedRequest,
+} from './src/server/auth';
+import {
+  deletePredictionById,
+  findUserByEmail,
+  findUserById,
+  getPredictionById,
+  getSystemAggregateStats,
+  listUserPredictions,
+  registerUser,
+  saveUserPrediction,
+} from './src/server/db';
+import {
+  validateAssessmentRequest,
+  validateRegistration,
+} from './src/server/validation';
+
+async function bootstrapServer() {
+  // Train and cache local ML models at startup
+  const mlSystem = getTrainedSystem();
+
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+
+  // Optional CORS for split Vercel frontend -> Render backend deployments
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  const setSessionCookie = (res: express.Response, token: string) => {
+    res.cookie(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+      path: '/',
+    });
+  };
+
+  // --- Public Overview (Landing Page stats from real trained models) ---
+  app.get('/api/public/overview', (_req, res) => {
+    const pickSelected = (bundle: typeof mlSystem.diabetes) => {
+      const selected = bundle.evaluations.find((e) => e.isSelected)!;
+      return {
+        condition: bundle.condition,
+        title: bundle.metadata.title,
+        datasetName: bundle.metadata.datasetName,
+        totalRows: bundle.metadata.totalRows,
+        selectedAlgorithm: selected.algorithmName,
+        rocAuc: selected.rocAuc,
+        f1Score: selected.f1Score,
+        brierScore: selected.brierScore,
+      };
+    };
+
+    res.json({
+      trainedAt: mlSystem.trainedAt,
+      conditions: [pickSelected(mlSystem.diabetes), pickSelected(mlSystem.cardiovascular)],
+    });
+  });
+
+  // --- Authentication Endpoints ---
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const parsed = validateRegistration(req.body ?? {});
+      if (!parsed.data) {
+        res.status(400).json({ error: parsed.errors[0].message, issues: parsed.errors });
+        return;
+      }
+
+      const existing = await findUserByEmail(parsed.data.email);
+      if (existing) {
+        res.status(409).json({ error: 'An account with this email already exists.' });
+        return;
+      }
+
+      const user = await registerUser({
+        fullName: parsed.data.fullName,
+        email: parsed.data.email,
+        passwordHash: hashPassword(parsed.data.password),
+      });
+
+      const token = signSessionToken({
+        userId: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      });
+      setSessionCookie(res, token);
+
+      res.status(201).json({
+        user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
+        token,
+      });
+    } catch (err) {
+      console.error('Register error:', err);
+      res.status(500).json({ error: 'Unable to complete registration.' });
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (!email || !password) {
+        res.status(400).json({ error: 'Email and password are required.' });
+        return;
+      }
+
+      const user = await findUserByEmail(email);
+      if (!user || !verifyPassword(password, user.passwordHash)) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+
+      const token = signSessionToken({
+        userId: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      });
+      setSessionCookie(res, token);
+
+      res.json({
+        user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
+        token,
+      });
+    } catch (err) {
+      console.error('Login error:', err);
+      res.status(500).json({ error: 'Unable to sign in.' });
+    }
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    res.json({ ok: true });
+  });
+
+  app.get('/api/auth/me', async (req, res) => {
+    try {
+      const token = extractTokenFromRequest(req);
+      if (!token) {
+        res.json({ user: null });
+        return;
+      }
+      const payload = verifySessionToken(token);
+      if (!payload) {
+        res.json({ user: null });
+        return;
+      }
+      const user = await findUserById(payload.userId);
+      if (!user) {
+        res.json({ user: null });
+        return;
+      }
+      res.json({
+        user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
+      });
+    } catch {
+      res.json({ user: null });
+    }
+  });
+
+  // --- Dashboard Analytics ---
+  app.get('/api/dashboard', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const records = await listUserPredictions(req.user!.userId);
+      const totalPredictions = records.length;
+
+      const riskCounts = {
+        'Low Risk': 0,
+        'Moderate Risk': 0,
+        'High Risk': 0,
+      };
+      const conditionCounts = {
+        diabetes: 0,
+        cardiovascular: 0,
+      };
+
+      let probSum = 0;
+      for (const r of records) {
+        riskCounts[r.riskCategory] = (riskCounts[r.riskCategory] ?? 0) + 1;
+        conditionCounts[r.condition] = (conditionCounts[r.condition] ?? 0) + 1;
+        probSum += r.probability;
+      }
+
+      res.json({
+        totalPredictions,
+        averageProbability:
+          totalPredictions > 0 ? Number((probSum / totalPredictions).toFixed(4)) : 0,
+        riskDistribution: [
+          { category: 'Low Risk', count: riskCounts['Low Risk'] },
+          { category: 'Moderate Risk', count: riskCounts['Moderate Risk'] },
+          { category: 'High Risk', count: riskCounts['High Risk'] },
+        ],
+        conditionDistribution: [
+          { condition: 'diabetes', label: 'Type 2 Diabetes Risk', count: conditionCounts.diabetes },
+          {
+            condition: 'cardiovascular',
+            label: 'Cardiovascular Disease Risk',
+            count: conditionCounts.cardiovascular,
+          },
+        ],
+        recentPredictions: records.slice(0, 5),
+      });
+    } catch (err) {
+      console.error('Dashboard error:', err);
+      res.status(500).json({ error: 'Failed to load dashboard metrics.' });
+    }
+  });
+
+  // --- Prediction Inference + SHAP + Persistence ---
+  app.post('/api/predict', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validated = validateAssessmentRequest(req.body ?? {});
+      if (validated.errors.length > 0) {
+        res.status(400).json({
+          error: validated.errors[0].message,
+          issues: validated.errors,
+        });
+        return;
+      }
+
+      const result =
+        validated.condition === 'diabetes'
+          ? predictDiabetesRisk(validated.diabetesInput!, validated.algorithm)
+          : predictCardiovascularRisk(validated.cardioInput!, validated.algorithm);
+
+      const rawInputs =
+        validated.condition === 'diabetes'
+          ? (validated.diabetesInput as unknown as Record<string, unknown>)
+          : (validated.cardioInput as unknown as Record<string, unknown>);
+
+      const savedRecord = await saveUserPrediction(req.user!.userId, rawInputs, result);
+
+      res.status(201).json({
+        prediction: result,
+        record: savedRecord,
+      });
+    } catch (err) {
+      console.error('Prediction error:', err);
+      res.status(500).json({ error: 'Unable to compute risk prediction.' });
+    }
+  });
+
+  // --- Prediction History ---
+  app.get('/api/predictions', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const records = await listUserPredictions(req.user!.userId);
+      res.json({ predictions: records });
+    } catch (err) {
+      console.error('History error:', err);
+      res.status(500).json({ error: 'Unable to load prediction history.' });
+    }
+  });
+
+  app.get('/api/predictions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ error: 'Invalid prediction ID.' });
+        return;
+      }
+      const record = await getPredictionById(req.user!.userId, id);
+      if (!record) {
+        res.status(404).json({ error: 'Prediction record not found.' });
+        return;
+      }
+      res.json({ record });
+    } catch (err) {
+      console.error('Prediction fetch error:', err);
+      res.status(500).json({ error: 'Unable to retrieve prediction record.' });
+    }
+  });
+
+  app.delete('/api/predictions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ error: 'Invalid prediction ID.' });
+        return;
+      }
+      const deleted = await deletePredictionById(req.user!.userId, id);
+      if (!deleted) {
+        res.status(404).json({ error: 'Prediction record not found.' });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Prediction delete error:', err);
+      res.status(500).json({ error: 'Unable to delete prediction record.' });
+    }
+  });
+
+  // --- Admin / Model Evaluation Dashboard ---
+  app.get('/api/admin/metrics', requireAuth, async (_req, res) => {
+    try {
+      const stats = await getSystemAggregateStats();
+      res.json({
+        trainedAt: mlSystem.trainedAt,
+        conditions: {
+          diabetes: {
+            metadata: mlSystem.diabetes.metadata,
+            evaluations: mlSystem.diabetes.evaluations,
+            selectedAlgorithm: mlSystem.diabetes.selectedAlgorithm,
+          },
+          cardiovascular: {
+            metadata: mlSystem.cardiovascular.metadata,
+            evaluations: mlSystem.cardiovascular.evaluations,
+            selectedAlgorithm: mlSystem.cardiovascular.selectedAlgorithm,
+          },
+        },
+        aggregateStats: stats,
+      });
+    } catch (err) {
+      console.error('Admin metrics error:', err);
+      res.status(500).json({ error: 'Unable to load model metrics.' });
+    }
+  });
+
+  // --- Vite Dev Middleware or Static Production Build ---
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`HealthPredict AI server listening on http://localhost:${port}`);
+  });
+}
+
+bootstrapServer();
