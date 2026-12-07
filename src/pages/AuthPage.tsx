@@ -196,7 +196,7 @@ export function AuthPage({ onSuccess, onNavigate }: AuthPageProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg transition-colors"
+              className="interactive-btn w-full py-2.5 px-4 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg"
             >
               {submitting
                 ? 'Authenticating...'
@@ -211,7 +211,7 @@ export function AuthPage({ onSuccess, onNavigate }: AuthPageProps) {
               type="button"
               onClick={handleDemoLogin}
               disabled={submitting}
-              className="w-full py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              className="interactive-btn w-full py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg"
             >
               Continue with Demo Account
             </button>

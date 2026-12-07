@@ -68,7 +68,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
   return (
     <div className="space-y-6">
       {/* Filter Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(
@@ -145,7 +145,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-3">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {records.length === 0 ? 'No Saved Assessments Yet' : 'No Matching Assessments'}
           </h2>
@@ -159,14 +159,14 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('assess-diabetes')}
-                className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+                className="interactive-btn px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
               >
                 Run Diabetes Assessment
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('assess-cardiovascular')}
-                className="px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                className="interactive-btn px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
               >
                 Run Cardiovascular Assessment
               </button>
@@ -174,7 +174,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
           )}
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -191,7 +191,7 @@ export function HistoryPage({ onInspectRecord, onNavigate }: HistoryPageProps) {
                 {filtered.map((rec) => (
                   <tr
                     key={rec.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    className="interactive-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
                     <td className="py-3.5 px-5 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap tabular-nums">
                       {new Date(rec.createdAt).toLocaleString()}

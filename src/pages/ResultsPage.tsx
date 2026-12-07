@@ -83,7 +83,7 @@ function buildEducationalSuggestions(record: SavedPredictionRecord): Educational
 export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps) {
   if (!record) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-4 max-w-2xl mx-auto">
+      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-4 max-w-2xl mx-auto">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           No Prediction Selected
         </h2>
@@ -95,21 +95,21 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           <button
             type="button"
             onClick={() => onNavigate('assess-diabetes')}
-            className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+            className="interactive-btn px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
           >
             Diabetes Assessment
           </button>
           <button
             type="button"
             onClick={() => onNavigate('assess-cardiovascular')}
-            className="px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+            className="interactive-btn px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
           >
             Cardiovascular Assessment
           </button>
           <button
             type="button"
             onClick={() => onNavigate('history')}
-            className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
+            className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg"
           >
             Open History
           </button>
@@ -129,7 +129,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
   return (
     <div className="space-y-6">
       {/* Primary Prediction Summary */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6">
+      <section className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
           <div className="space-y-2">
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -154,14 +154,14 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
             <button
               type="button"
               onClick={() => onNavigate(repeatRoute)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+              className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               Run Another {record.condition === 'diabetes' ? 'Diabetes' : 'Cardiovascular'} Assessment
             </button>
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+              className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               View All History
             </button>
@@ -182,7 +182,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
 
       {/* SHAP Feature Importance + Plain Language Factors */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               SHAP Feature Attribution Breakdown
@@ -195,7 +195,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           <ShapWaterfallChart attributions={record.attributions} maxItems={10} />
         </section>
 
-        <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+        <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Plain-Language Factor Interpretations
@@ -273,7 +273,7 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           {educationalSuggestions.map((item) => (
             <div
               key={item.topic}
-              className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-1.5"
+              className="interactive-card bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-1.5"
             >
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {item.topic}

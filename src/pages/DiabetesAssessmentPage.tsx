@@ -185,7 +185,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
   return (
     <div className="max-w-4xl space-y-6">
       {/* Header & Presets Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Type 2 Diabetes Risk Screening
@@ -199,14 +199,14 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           <button
             type="button"
             onClick={() => applyPreset('low')}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
+            className="interactive-btn px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
           >
             Load Low-Risk Sample
           </button>
           <button
             type="button"
             onClick={() => applyPreset('elevated')}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
+            className="interactive-btn px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
           >
             Load Elevated-Risk Sample
           </button>
@@ -530,7 +530,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           </div>
         </section>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+        <div className="interactive-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 max-w-xl">
             <ShieldAlert className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
@@ -541,7 +541,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           <button
             type="submit"
             disabled={submitting}
-            className="px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="interactive-btn px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
           >
             {submitting ? 'Computing Diabetes Risk & SHAP...' : 'Run Diabetes Assessment'}
           </button>

@@ -61,7 +61,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
             <button
               type="button"
               onClick={primaryAction}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="interactive-btn px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0"
             >
               {user ? 'Open Workspace' : 'Sign In'}
             </button>
@@ -93,14 +93,14 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={primaryAction}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap"
+                    className="interactive-btn inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap"
                   >
                     <span>{user ? 'Go to Dashboard' : 'Start Risk Assessment'}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <a
                     href="#benchmarks"
-                    className="px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg transition-colors whitespace-nowrap"
+                    className="interactive-btn px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg whitespace-nowrap"
                   >
                     Inspect Model Benchmarks
                   </a>
@@ -112,7 +112,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[280px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+              <div className="interactive-card h-full min-h-[280px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
                 {!imgFailed ? (
                   <img
                     src={HERO_IMAGE}
@@ -141,7 +141,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
             className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
           >
             {overview?.conditions.map((c) => (
-              <div key={c.condition} className="space-y-1">
+              <div key={c.condition} className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
                 <p className="text-xs text-slate-500 dark:text-slate-400">{c.datasetName}</p>
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                   {c.rocAuc.toFixed(3)} ROC-AUC
@@ -152,24 +152,24 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
               </div>
             )) ?? (
               <>
-                <div className="space-y-1">
+                <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
                   <p className="text-xs text-slate-500 dark:text-slate-400">Pima Indians Diabetes Cohort</p>
                   <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">n=768</p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">Held-out 20% stratified validation</p>
                 </div>
-                <div className="space-y-1">
+                <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
                   <p className="text-xs text-slate-500 dark:text-slate-400">UCI Cleveland Heart Cohort</p>
                   <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">n=303</p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">Held-out 20% stratified validation</p>
                 </div>
               </>
             )}
-            <div className="space-y-1">
+            <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
               <p className="text-xs text-slate-500 dark:text-slate-400">Preprocessing Discipline</p>
               <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">Zero Leakage</p>
               <p className="text-xs text-slate-600 dark:text-slate-400">Imputation &amp; scaling fit on train split only</p>
             </div>
-            <div className="space-y-1">
+            <div className="interactive-card rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-1">
               <p className="text-xs text-slate-500 dark:text-slate-400">Explainability Engine</p>
               <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">Exact SHAP</p>
               <p className="text-xs text-slate-600 dark:text-slate-400">TreeSHAP &amp; LinearSHAP additive attributions</p>
@@ -211,7 +211,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
               ].map((item) => (
                 <div
                   key={item.num}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-2.5"
+                  className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-2.5"
                 >
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{item.num}</h3>
                   <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{item.body}</p>
@@ -234,7 +234,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
+            <div className="interactive-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Type 2 Diabetes Risk</h3>
                 <span className="text-xs font-mono text-slate-500 dark:text-slate-400">NIDDK Pima Cohort · n=768</span>
@@ -248,7 +248,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
+            <div className="interactive-card border border-slate-200 dark:border-slate-800 rounded-xl p-7 bg-white dark:bg-slate-900 space-y-4">
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
                   Cardiovascular Disease Risk
@@ -268,7 +268,7 @@ export function LandingPage({ user, onNavigate }: LandingPageProps) {
 
         {/* Limitations & Ethics */}
         <section id="limitations" className="max-w-7xl mx-auto px-6 pb-16">
-          <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
+          <div className="interactive-card border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
             <ShieldAlert className="w-6 h-6 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-2">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">

@@ -79,7 +79,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
   return (
     <div className="space-y-8">
       {/* Welcome & Quick Screening Actions */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <section className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
             Welcome back, {user.fullName}
@@ -94,7 +94,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           <button
             type="button"
             onClick={() => onNavigate('assess-diabetes')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap"
+            className="interactive-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap"
           >
             <Droplets className="w-4 h-4" aria-hidden="true" />
             <span>New Diabetes Assessment</span>
@@ -102,7 +102,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           <button
             type="button"
             onClick={() => onNavigate('assess-cardiovascular')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
+            className="interactive-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
           >
             <HeartPulse className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
             <span>New Cardiovascular Assessment</span>
@@ -112,7 +112,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
 
       {/* KPI Summary Strip */}
       <section aria-label="Assessment summary metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Predictions</p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {data.totalPredictions}
@@ -120,7 +120,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           <p className="text-xs text-slate-500 dark:text-slate-400">Saved to your clinical log</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Mean Estimated Risk</p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {(data.averageProbability * 100).toFixed(1)}%
@@ -128,7 +128,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           <p className="text-xs text-slate-500 dark:text-slate-400">Across recorded screenings</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Diabetes Screenings</p>
           <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
             {diabetesCount}
@@ -136,7 +136,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           <p className="text-xs text-slate-500 dark:text-slate-400">Pima NIDDK cohort model</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Cardiovascular Screenings
           </p>
@@ -148,7 +148,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
       </section>
 
       {data.totalPredictions === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-4">
+        <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-4">
           <ClipboardPlus className="w-8 h-8 text-blue-700 dark:text-blue-400 mx-auto" aria-hidden="true" />
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
@@ -163,7 +163,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
             <button
               type="button"
               onClick={() => onNavigate('assess-diabetes')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+              className="interactive-btn inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
             >
               <span>Start Diabetes Assessment</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
             <button
               type="button"
               onClick={() => onNavigate('assess-cardiovascular')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              className="interactive-btn inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
             >
               <span>Start Cardiovascular Assessment</span>
             </button>
@@ -180,7 +180,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Risk Distribution Chart */}
-          <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+          <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Risk Category Distribution
@@ -212,7 +212,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           </section>
 
           {/* Recent Prediction History */}
-          <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -246,7 +246,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
                   {data.recentPredictions.map((rec) => (
                     <tr
                       key={rec.id}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                      className="interactive-row hover:bg-slate-50 dark:hover:bg-slate-800/50"
                     >
                       <td className="py-3 pr-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {rec.conditionLabel}
@@ -281,7 +281,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
 
       {/* Health Education & Important Medical Disclaimer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -312,7 +312,7 @@ export function DashboardPage({ user, onNavigate, onInspectRecord }: DashboardPa
           </div>
         </section>
 
-        <section className="lg:col-span-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex items-start gap-3.5">
+        <section className="interactive-card lg:col-span-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex items-start gap-3.5">
           <ShieldAlert className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1.5">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
