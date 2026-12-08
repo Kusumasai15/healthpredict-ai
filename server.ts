@@ -41,10 +41,16 @@ async function bootstrapServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
-  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  const defaultAllowedOrigins = [
+    'https://healthpredict-ai-five.vercel.app',
+    'http://localhost:3000',
+    'http://localhost:5173',
+  ];
+  const envAllowedOrigins = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envAllowedOrigins]));
 
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -92,6 +98,10 @@ async function bootstrapServer() {
       path: '/',
     });
   };
+
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });

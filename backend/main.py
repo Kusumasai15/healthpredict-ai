@@ -1,15 +1,21 @@
 import json
+import logging
 import os
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+import psycopg2
 from pydantic import BaseModel, EmailStr, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .db.database import get_db_connection, init_schema
 from .ml.predict import predict_with_shap
@@ -18,49 +24,192 @@ import joblib
 
 load_dotenv()
 
-JWT_SECRET = (
-    os.getenv("SECRET_KEY")
-    or os.getenv("JWT_SECRET")
-    or secrets.token_hex(32)
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+logger = logging.getLogger("healthpredict.api")
+
+_raw_secret = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET")
+if not _raw_secret:
+    logger.warning(
+        "Neither SECRET_KEY nor JWT_SECRET is set; using an ephemeral signing key for this worker."
+    )
+JWT_SECRET = _raw_secret or secrets.token_hex(32)
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 7)))
 SESSION_COOKIE_NAME = "hp_session"
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+_db_initialized = False
+_db_last_error: Optional[str] = None
+
 app = FastAPI(title="HealthPredict AI API", version="1.0.0")
 
-allowed_origins = [
-    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()
+DEFAULT_ALLOWED_ORIGINS = [
+    "https://healthpredict-ai-five.vercel.app",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
 ]
+
+
+def _build_allowed_origins() -> list[str]:
+    configured = [
+        o.strip().rstrip("/")
+        for o in os.getenv("ALLOWED_ORIGINS", "").split(",")
+        if o.strip()
+    ]
+    frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+    combined: list[str] = []
+    for origin in [*DEFAULT_ALLOWED_ORIGINS, *configured, *([frontend_url] if frontend_url else [])]:
+        if origin and origin != "*" and origin not in combined:
+            combined.append(origin)
+    return combined
+
+
+allowed_origins = _build_allowed_origins()
+logger.info("Configured CORS allowed origins: %s", allowed_origins)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=r"^https://healthpredict-ai(?:-[a-z0-9-]+)?\.vercel\.app$",
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def log_http_requests(request: Request, call_next):
+    start = time.perf_counter()
+    origin = request.headers.get("origin", "-")
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    logger.info(
+        "%s %s origin=%s status=%s duration_ms=%.1f",
+        request.method,
+        request.url.path,
+        origin,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
+    detail = exc.detail if isinstance(exc.detail, str) else "Request failed"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": detail, "detail": exc.detail},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+    issues = []
+    for err in exc.errors():
+        loc = [str(part) for part in err.get("loc", []) if part != "body"]
+        issues.append(
+            {
+                "field": ".".join(loc) if loc else "request",
+                "message": err.get("msg", "Invalid value"),
+            }
+        )
+    summary = "; ".join(f"{item['field']}: {item['message']}" for item in issues[:3]) or "Invalid request payload"
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"error": summary, "detail": exc.errors(), "issues": issues},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    if isinstance(exc, (psycopg2.Error, RuntimeError)):
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "error": "Database service is temporarily unavailable. Verify DATABASE_URL and try again.",
+                "detail": str(exc),
+            },
+        )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": "Internal server error while processing your request.",
+            "detail": "Internal server error",
+        },
+    )
 
 
 def _load_or_train_bundle(condition: str) -> dict:
     path = ARTIFACT_DIR / f"{condition}_bundle.joblib"
     if not path.exists():
+        logger.info("Training ML bundle for %s (missing artifact)...", condition)
         train_all()
     bundle = joblib.load(path)
     if "metadata" not in bundle:
+        logger.info("Re-training ML bundle for %s (outdated metadata)...", condition)
         train_all()
         bundle = joblib.load(path)
     return bundle
 
 
+def _try_init_database() -> bool:
+    global _db_initialized, _db_last_error
+    if _db_initialized:
+        return True
+    if not os.getenv("DATABASE_URL", "").strip():
+        _db_last_error = "DATABASE_URL is not configured."
+        logger.warning("DATABASE_URL is not set; starting API without database initialization.")
+        return False
+    try:
+        demo_hash = pwd_context.hash("ClinicalDemo2026!")
+        init_schema(demo_hash)
+        _db_initialized = True
+        _db_last_error = None
+        logger.info("PostgreSQL schema initialized successfully.")
+        return True
+    except Exception as exc:
+        _db_last_error = str(exc)
+        logger.exception("Database initialization failed during startup/lazy init; server will remain online.")
+        return False
+
+
+def ensure_db_ready() -> None:
+    if not os.getenv("DATABASE_URL", "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="DATABASE_URL is not configured on the backend server.",
+        )
+    if not _db_initialized:
+        ok = _try_init_database()
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database connection is temporarily unavailable. Please verify DATABASE_URL and retry.",
+            )
+
+
 @app.on_event("startup")
 def on_startup():
-    if not (ARTIFACT_DIR / "diabetes_bundle.joblib").exists() or not (
-        ARTIFACT_DIR / "cardiovascular_bundle.joblib"
-    ).exists():
-        train_all()
-    if os.getenv("DATABASE_URL"):
-        init_schema(pwd_context.hash("ClinicalDemo2026!"))
+    try:
+        if not (ARTIFACT_DIR / "diabetes_bundle.joblib").exists() or not (
+            ARTIFACT_DIR / "cardiovascular_bundle.joblib"
+        ).exists():
+            logger.info("Training diabetes & cardiovascular ML artifacts on startup...")
+            train_all()
+        else:
+            logger.info("Pre-trained ML artifacts found in %s.", ARTIFACT_DIR)
+    except Exception:
+        logger.exception("Startup ML artifact check failed; lazy training will retry on request.")
+
+    _try_init_database()
 
 
 class RegisterPayload(BaseModel):
@@ -113,12 +262,16 @@ def create_access_token(user: dict) -> str:
     )
 
 
-def _set_session_cookie(request: Request, response: Response, token: str) -> None:
-    is_https = (
+def _is_https_request(request: Request) -> bool:
+    return (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto", "").lower() == "https"
         or os.getenv("RENDER", "").lower() == "true"
     )
+
+
+def _set_session_cookie(request: Request, response: Response, token: str) -> None:
+    is_https = _is_https_request(request)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
@@ -135,8 +288,12 @@ def _extract_token(
     hp_session: Optional[str] = Cookie(default=None),
 ) -> Optional[str]:
     if authorization and authorization.startswith("Bearer "):
-        return authorization.split("Bearer ", 1)[1].strip()
-    return hp_session
+        candidate = authorization.split("Bearer ", 1)[1].strip()
+        if candidate and candidate.lower() not in {"null", "undefined"}:
+            return candidate
+    if hp_session and hp_session.strip():
+        return hp_session.strip()
+    return None
 
 
 def get_optional_user(
@@ -207,9 +364,24 @@ def format_prediction_row(row: dict) -> dict:
     }
 
 
+@app.get("/")
+def root_status():
+    return {
+        "status": "ok",
+        "service": "HealthPredict AI API",
+        "health": "/health",
+        "apiHealth": "/api/health",
+    }
+
+
+@app.get("/health")
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "databaseConfigured": bool(os.getenv("DATABASE_URL", "").strip()),
+        "databaseReady": _db_initialized,
+    }
 
 
 @app.get("/api/public/overview")
@@ -245,6 +417,7 @@ def public_overview():
 
 @app.post("/api/auth/register", status_code=201)
 def register(payload: RegisterPayload, request: Request, response: Response):
+    ensure_db_ready()
     if payload.confirmPassword is not None and payload.confirmPassword != payload.password:
         raise HTTPException(status_code=400, detail="Passwords do not match.")
     email = payload.email.lower()
@@ -270,6 +443,7 @@ def register(payload: RegisterPayload, request: Request, response: Response):
 
 @app.post("/api/auth/login")
 def login(payload: LoginPayload, request: Request, response: Response):
+    ensure_db_ready()
     email = payload.email.lower()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -287,8 +461,14 @@ def login(payload: LoginPayload, request: Request, response: Response):
 
 
 @app.post("/api/auth/logout")
-def logout(response: Response):
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+def logout(request: Request, response: Response):
+    is_https = _is_https_request(request)
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        secure=is_https,
+        samesite="none" if is_https else "lax",
+    )
     return {"ok": True}
 
 
@@ -307,6 +487,7 @@ def get_me(user: Optional[dict] = Depends(get_optional_user)):
 
 
 def _execute_prediction(condition: str, payload: AssessmentPayload, user: dict):
+    ensure_db_ready()
     if condition == "diabetes":
         if payload.bmi is None or payload.glucose is None:
             raise HTTPException(status_code=400, detail="BMI and blood glucose are required for diabetes screening.")
@@ -412,6 +593,7 @@ def run_cardio_prediction(payload: AssessmentPayload, user: dict = Depends(get_c
 @app.get("/api/dashboard")
 @app.get("/api/dashboard/summary")
 def dashboard_summary(user: dict = Depends(get_current_user)):
+    ensure_db_ready()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -446,6 +628,7 @@ def dashboard_summary(user: dict = Depends(get_current_user)):
 @app.get("/api/predictions")
 @app.get("/api/predictions/history")
 def list_predictions(user: dict = Depends(get_current_user)):
+    ensure_db_ready()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -462,6 +645,7 @@ def list_predictions(user: dict = Depends(get_current_user)):
 
 @app.get("/api/predictions/{prediction_id}")
 def get_prediction(prediction_id: int, user: dict = Depends(get_current_user)):
+    ensure_db_ready()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -479,6 +663,7 @@ def get_prediction(prediction_id: int, user: dict = Depends(get_current_user)):
 
 @app.delete("/api/predictions/{prediction_id}")
 def delete_prediction(prediction_id: int, user: dict = Depends(get_current_user)):
+    ensure_db_ready()
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -499,6 +684,7 @@ def delete_prediction(prediction_id: int, user: dict = Depends(get_current_user)
 @app.get("/api/admin/summary")
 @app.get("/api/admin/metrics")
 def admin_summary(_admin: dict = Depends(require_admin)):
+    ensure_db_ready()
     diabetes = _load_or_train_bundle("diabetes")
     cardio = _load_or_train_bundle("cardiovascular")
     with get_db_connection() as conn:
@@ -551,3 +737,10 @@ def admin_summary(_admin: dict = Depends(require_admin)):
             ],
         },
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("backend.main:app", host="0.0.0.0", port=port)

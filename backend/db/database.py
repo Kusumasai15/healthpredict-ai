@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,14 +9,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+logger = logging.getLogger("healthpredict.db")
+
 
 def get_database_url() -> str:
     url = os.getenv("DATABASE_URL", "").strip()
     if not url:
         raise RuntimeError(
-            "DATABASE_URL is not configured. Set your Neon PostgreSQL connection string in .env."
+            "DATABASE_URL is not configured. Set your Neon PostgreSQL connection string in environment variables."
         )
-    if "sslmode=" not in url and "localhost" not in url:
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if "sslmode=" not in url and "localhost" not in url and "127.0.0.1" not in url:
         separator = "&" if "?" in url else "?"
         url = f"{url}{separator}sslmode=require"
     return url
@@ -23,7 +28,11 @@ def get_database_url() -> str:
 
 @contextmanager
 def get_db_connection():
-    conn = psycopg2.connect(get_database_url(), cursor_factory=RealDictCursor)
+    conn = psycopg2.connect(
+        get_database_url(),
+        cursor_factory=RealDictCursor,
+        connect_timeout=10,
+    )
     try:
         yield conn
         conn.commit()
