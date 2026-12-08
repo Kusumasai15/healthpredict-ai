@@ -10,8 +10,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f8f7fc;
+    color: #342c50;
   }
 
   html.dark body {
@@ -33,7 +33,8 @@
     transition:
       transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
       box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 0.2s ease;
+      border-color 0.2s ease,
+      background-color 0.2s ease;
     will-change: transform;
   }
 
@@ -55,7 +56,7 @@
   @media (hover: hover) and (pointer: fine) {
     .interactive-card:hover {
       transform: translateY(-4px);
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1), 0 4px 10px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 12px 28px rgba(118, 97, 181, 0.14), 0 4px 12px rgba(52, 44, 80, 0.05);
     }
 
     html.dark .interactive-card:hover {
@@ -63,8 +64,8 @@
     }
 
     .interactive-btn:not(:disabled):hover {
-      transform: translateY(-4px);
-      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(118, 97, 181, 0.2);
     }
 
     html.dark .interactive-btn:not(:disabled):hover {
@@ -72,7 +73,7 @@
     }
 
     .interactive-row:hover {
-      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(118, 97, 181, 0.22);
     }
 
     html.dark .interactive-row:hover {
@@ -94,7 +95,7 @@
 }
 
 .clickable-card:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #7661b5;
   outline-offset: 2px;
 }
 
@@ -103,7 +104,7 @@ html.dark .clickable-card:focus-visible {
 }
 
 .card-arrow {
-  color: #94a3b8;
+  color: #8c84a0;
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     color 0.25s ease;
@@ -120,8 +121,8 @@ html.dark .card-arrow {
 @media (hover: hover) and (pointer: fine) {
   .clickable-card:hover {
     transform: translateY(-4px);
-    border-color: #2563eb;
-    box-shadow: 0 10px 30px rgba(37, 99, 235, 0.16), 0 4px 12px rgba(15, 23, 42, 0.05);
+    border-color: #7661b5;
+    box-shadow: 0 14px 32px rgba(118, 97, 181, 0.2), 0 4px 12px rgba(52, 44, 80, 0.06);
   }
 
   html.dark .clickable-card:hover {
@@ -132,7 +133,7 @@ html.dark .card-arrow {
   .clickable-card:hover .card-arrow,
   .clickable-card:focus-visible .card-arrow,
   .clickable-row:hover .card-arrow {
-    color: #2563eb;
+    color: #7661b5;
     transform: translate(3px, -3px);
   }
 

@@ -180,17 +180,17 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
   };
 
   const inputClass =
-    'w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600';
+    'w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white dark:bg-slate-900 text-[#342C50] dark:text-slate-100 placeholder:text-[#8C84A0] dark:placeholder:text-slate-500 border border-[#D8D0E8] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7661B5] focus:border-[#7661B5] dark:focus:ring-blue-600 dark:focus:border-blue-600';
 
   return (
     <div className="max-w-4xl space-y-6">
       {/* Header & Presets Toolbar */}
-      <div className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="interactive-card bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
             Type 2 Diabetes Risk Screening
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
             Calibrated against NIDDK Pima Indians Diabetes cohort (n=768) with exact SHAP explanations.
           </p>
         </div>
@@ -199,14 +199,14 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           <button
             type="button"
             onClick={() => applyPreset('low')}
-            className="interactive-btn px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
+            className="interactive-btn px-3 py-1.5 text-xs font-medium text-[#342C50] dark:text-slate-200 bg-[#E9E3F8]/70 dark:bg-slate-800 hover:bg-[#F0ECF9] dark:hover:bg-slate-700 border border-[#E7E2F0] dark:border-slate-700 rounded-lg whitespace-nowrap"
           >
             Load Low-Risk Sample
           </button>
           <button
             type="button"
             onClick={() => applyPreset('elevated')}
-            className="interactive-btn px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
+            className="interactive-btn px-3 py-1.5 text-xs font-medium text-[#342C50] dark:text-slate-200 bg-[#E9E3F8]/70 dark:bg-slate-800 hover:bg-[#F0ECF9] dark:hover:bg-slate-700 border border-[#E7E2F0] dark:border-slate-700 rounded-lg whitespace-nowrap"
           >
             Load Elevated-Risk Sample
           </button>
@@ -223,13 +223,13 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <section className="bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#E7E2F0] dark:border-slate-800 pb-4">
             <div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
                 Core Metabolic &amp; Clinical Parameters
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
                 Required measurements marked with <span className="text-rose-600 dark:text-rose-400">*</span>.
               </p>
             </div>
@@ -241,7 +241,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 id="diabetes-model-select"
                 value={algorithm}
                 onChange={(e) => setAlgorithm(e.target.value as '' | AlgorithmId)}
-                className="w-full px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs font-medium text-[#342C50] dark:text-slate-200 bg-[#F8F7FC] dark:bg-slate-800 border border-[#D8D0E8] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7661B5] dark:focus:ring-blue-600"
               >
                 <option value="">Auto-Selected Best Model (Top ROC-AUC)</option>
                 <option value="gradient_boosting">Gradient Boosted Trees (XGB-style)</option>
@@ -255,13 +255,13 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-age"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="flex items-center gap-1.5 text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Patient age in completed years (valid range: 18 to 110)"
               >
                 <span>
                   Age (years) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </span>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#8C84A0] dark:text-slate-400" aria-hidden="true" />
               </label>
               <input
                 id="diabetes-age"
@@ -273,7 +273,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 placeholder="e.g. 46"
                 className={inputClass}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Range: 18–110 years</p>
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">Range: 18–110 years</p>
               {fieldErrors.age && (
                 <p className="text-xs text-rose-700 dark:text-rose-400">{fieldErrors.age}</p>
               )}
@@ -282,7 +282,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-gender"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
               >
                 Gender (optional)
               </label>
@@ -290,26 +290,26 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 id="diabetes-gender"
                 value={fields.gender}
                 onChange={(e) => setField('gender', e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 text-[#342C50] dark:text-slate-100 border border-[#D8D0E8] dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7661B5] dark:focus:ring-blue-600"
               >
                 <option value="">Prefer not to specify</option>
                 <option value="female">Female</option>
                 <option value="male">Male</option>
                 <option value="other">Other</option>
               </select>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Recorded in assessment log</p>
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">Recorded in assessment log</p>
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-bmi"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="flex items-center gap-1.5 text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Body Mass Index computed as weight(kg) / height(m)^2"
               >
                 <span>
                   BMI (kg/m2) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </span>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#8C84A0] dark:text-slate-400" aria-hidden="true" />
               </label>
               <input
                 id="diabetes-bmi"
@@ -322,7 +322,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 placeholder="e.g. 27.4"
                 className={inputClass}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">
                 Typical adult range: 18.5–24.9 kg/m2
               </p>
               {fieldErrors.bmi && (
@@ -333,13 +333,13 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-glucose"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="flex items-center gap-1.5 text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Plasma glucose concentration (2-hour OGTT or fasting) in mg/dL"
               >
                 <span>
                   Blood Glucose (mg/dL) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </span>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#8C84A0] dark:text-slate-400" aria-hidden="true" />
               </label>
               <input
                 id="diabetes-glucose"
@@ -351,7 +351,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 placeholder="e.g. 118"
                 className={inputClass}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">
                 Valid range: 40–450 mg/dL
               </p>
               {fieldErrors.glucose && (
@@ -362,14 +362,14 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-bp"
-                className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="flex items-center gap-1.5 text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Resting diastolic blood pressure in mm Hg (Pima cohort feature)"
               >
                 <span>
                   Diastolic Blood Pressure (mm Hg){' '}
                   <span className="text-rose-600 dark:text-rose-400">*</span>
                 </span>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#8C84A0] dark:text-slate-400" aria-hidden="true" />
               </label>
               <input
                 id="diabetes-bp"
@@ -381,7 +381,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 placeholder="e.g. 76"
                 className={inputClass}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">
                 Normal resting diastolic: &lt;80 mm Hg
               </p>
               {fieldErrors.bloodPressure && (
@@ -394,7 +394,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-cholesterol"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
               >
                 Total Cholesterol (mg/dL)
               </label>
@@ -408,7 +408,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
                 placeholder="Optional (e.g. 195)"
                 className={inputClass}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#625B73] dark:text-slate-400">
                 Optional lipid context (80–600 mg/dL)
               </p>
               {fieldErrors.cholesterol && (
@@ -418,12 +418,12 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           </div>
         </section>
 
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+        <section className="bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 space-y-5">
+          <div className="border-b border-[#E7E2F0] dark:border-slate-800 pb-3">
+            <h3 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
               Metabolic &amp; Familial Factors (Optional)
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
               Omitted laboratory fields automatically use training-cohort medians without data leakage.
             </p>
           </div>
@@ -432,7 +432,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-pregnancies"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Number of prior pregnancies (0–20)"
               >
                 Pregnancies
@@ -457,7 +457,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-insulin"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="2-hour serum insulin concentration (mu U/mL)"
               >
                 Serum Insulin (mu U/mL)
@@ -480,7 +480,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-skin"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Triceps skinfold thickness in millimeters"
               >
                 Triceps Skinfold (mm)
@@ -505,7 +505,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
             <div className="space-y-1.5">
               <label
                 htmlFor="diabetes-dpf"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-[#342C50] dark:text-slate-300"
                 title="Diabetes pedigree function scoring hereditary diabetes prevalence"
               >
                 Family Pedigree Index
@@ -530,9 +530,9 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           </div>
         </section>
 
-        <div className="interactive-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <div className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 max-w-xl">
-            <ShieldAlert className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="interactive-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-5">
+          <div className="flex items-start gap-2.5 text-xs text-[#625B73] dark:text-slate-400 max-w-xl">
+            <ShieldAlert className="w-4 h-4 text-[#7661B5] dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Outputs represent statistical cohort probabilities for educational decision support,
               not confirmed medical diagnoses.
@@ -541,7 +541,7 @@ export function DiabetesAssessmentPage({ onComplete }: DiabetesAssessmentPagePro
           <button
             type="submit"
             disabled={submitting}
-            className="interactive-btn px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
+            className="interactive-btn px-6 py-2.5 text-sm font-semibold text-white bg-[#7661B5] hover:bg-[#644FA3] dark:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
           >
             {submitting ? 'Computing Diabetes Risk & SHAP...' : 'Run Diabetes Assessment'}
           </button>

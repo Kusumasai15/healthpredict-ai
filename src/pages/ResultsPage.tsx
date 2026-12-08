@@ -84,12 +84,12 @@ function buildEducationalSuggestions(record: SavedPredictionRecord): Educational
 export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps) {
   if (!record) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 sm:p-10 space-y-6 max-w-4xl mx-auto">
+      <div className="bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-8 sm:p-10 space-y-6 max-w-4xl mx-auto">
         <div className="text-center space-y-2 max-w-xl mx-auto">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-lg font-semibold text-[#342C50] dark:text-slate-100">
             No Prediction Selected
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[#625B73] dark:text-slate-400">
             Select a screening workflow or open your saved history to inspect calibrated risk scores
             and SHAP feature attributions.
           </p>
@@ -98,39 +98,39 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           <button
             type="button"
             onClick={() => onNavigate('assess-diabetes')}
-            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
+            className="clickable-card bg-[#F8F7FC] dark:bg-slate-800/60 hover:bg-[#F0ECF9] dark:hover:bg-slate-800/80 border border-[#E7E2F0] dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
             <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-[#342C50] dark:text-slate-100">
               Diabetes Assessment
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[#625B73] dark:text-slate-400">
               Run glycemic &amp; metabolic screening on the Pima cohort model.
             </p>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('assess-cardiovascular')}
-            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
+            className="clickable-card bg-[#F8F7FC] dark:bg-slate-800/60 hover:bg-[#F0ECF9] dark:hover:bg-slate-800/80 border border-[#E7E2F0] dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
             <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-[#342C50] dark:text-slate-100">
               Cardiovascular Assessment
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[#625B73] dark:text-slate-400">
               Evaluate lipid, blood pressure, and stress metrics on Cleveland CAD.
             </p>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('history')}
-            className="clickable-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
+            className="clickable-card bg-[#F8F7FC] dark:bg-slate-800/60 hover:bg-[#F0ECF9] dark:hover:bg-slate-800/80 border border-[#E7E2F0] dark:border-slate-700 rounded-xl p-5 pr-9 space-y-1.5 w-full"
           >
             <ArrowUpRight className="card-arrow w-4 h-4 absolute top-4 right-4" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-[#342C50] dark:text-slate-100">
               Prediction History
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[#625B73] dark:text-slate-400">
               Inspect a previously saved risk score and its SHAP breakdown.
             </p>
           </button>
@@ -154,20 +154,20 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
   return (
     <div className="space-y-6">
       {/* Primary Prediction Summary */}
-      <section className="interactive-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <section className="interactive-card bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E7E2F0] dark:border-slate-800">
           <div className="space-y-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#625B73] dark:text-slate-400">
               {record.conditionLabel} · {record.algorithmName} ·{' '}
               {new Date(record.createdAt).toLocaleString()}
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <RiskIndicator category={record.riskCategory} size="lg" />
               <div>
-                <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
+                <p className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-[#342C50] dark:text-slate-100">
                   {probPct}%
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#625B73] dark:text-slate-400">
                   Estimated risk probability (cohort baseline {basePct}%, delta{' '}
                   {Number(deltaPct) >= 0 ? `+${deltaPct}` : deltaPct} pp)
                 </p>
@@ -179,27 +179,27 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
             <button
               type="button"
               onClick={() => onNavigate(repeatRoute)}
-              className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
+              className="interactive-btn px-4 py-2 text-sm font-medium text-[#342C50] dark:text-slate-200 border border-[#E7E2F0] dark:border-slate-700 hover:bg-[#F0ECF9] dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               Run Another {record.condition === 'diabetes' ? 'Diabetes' : 'Cardiovascular'} Assessment
             </button>
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="interactive-btn px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
+              className="interactive-btn px-4 py-2 text-sm font-medium text-[#342C50] dark:text-slate-200 border border-[#E7E2F0] dark:border-slate-700 hover:bg-[#F0ECF9] dark:hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               View All History
             </button>
           </div>
         </div>
 
-        <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-[#342C50] dark:text-slate-300 leading-relaxed">
           {record.summaryExplanation}
         </p>
 
-        <div className="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 rounded-lg p-4 flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="border border-[#E7E2F0] dark:border-slate-700 bg-[#E9E3F8]/60 dark:bg-slate-800/60 rounded-lg p-4 flex items-start gap-3">
+          <ShieldAlert className="w-5 h-5 text-[#7661B5] dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs sm:text-sm text-[#625B73] dark:text-slate-300 leading-relaxed">
             {disclaimer || DEFAULT_DISCLAIMER}
           </p>
         </div>
@@ -207,12 +207,12 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
 
       {/* SHAP Feature Importance + Plain Language Factors */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <section className="interactive-card lg:col-span-7 bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
               SHAP Feature Attribution Breakdown
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
               Hover any row to inspect how each clinical input shifted risk relative to the
               cohort baseline ({basePct}%).
             </p>
@@ -220,43 +220,43 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           <ShapWaterfallChart attributions={attributions} maxItems={10} />
         </section>
 
-        <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+        <section className="interactive-card lg:col-span-5 bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 space-y-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
               Plain-Language Factor Interpretations
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
               Top clinical parameters driving this individual risk estimate
             </p>
           </div>
 
-          <ul className="space-y-3 divide-y divide-slate-100 dark:divide-slate-800">
+          <ul className="space-y-3 divide-y divide-[#E7E2F0] dark:divide-slate-800">
             {topAttributions.map((attr) => (
               <li key={attr.feature} className="pt-3 first:pt-0 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-slate-900 dark:text-slate-100">{attr.label}</span>
+                  <span className="font-medium text-[#342C50] dark:text-slate-100">{attr.label}</span>
                   <span
                     className={`font-mono text-xs font-semibold tabular-nums ${
                       attr.direction === 'increases_risk'
                         ? 'text-rose-700 dark:text-rose-400'
                         : attr.direction === 'decreases_risk'
-                          ? 'text-teal-700 dark:text-teal-400'
-                          : 'text-slate-500 dark:text-slate-400'
+                          ? 'text-emerald-700 dark:text-teal-400'
+                          : 'text-[#625B73] dark:text-slate-400'
                     }`}
                   >
                     {attr.probabilityImpactPct >= 0 ? '+' : ''}
                     {attr.probabilityImpactPct.toFixed(1)} pp
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#625B73] dark:text-slate-400 leading-relaxed">
                   {attr.plainExplanation}
                 </p>
               </li>
             ))}
           </ul>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <div className="pt-4 border-t border-[#E7E2F0] dark:border-slate-800 space-y-2">
+            <h3 className="text-xs font-semibold text-[#342C50] dark:text-slate-300">
               Recorded Input Snapshot
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -266,10 +266,10 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
                 .map(([key, val]) => (
                   <div
                     key={key}
-                    className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 flex justify-between gap-2"
+                    className="bg-[#F8F7FC] dark:bg-slate-800/60 border border-[#E7E2F0] dark:border-slate-700 rounded-md px-2.5 py-1.5 flex justify-between gap-2"
                   >
-                    <span className="text-slate-500 dark:text-slate-400 truncate">{key}</span>
-                    <span className="font-mono font-medium text-slate-800 dark:text-slate-200 tabular-nums">
+                    <span className="text-[#625B73] dark:text-slate-400 truncate">{key}</span>
+                    <span className="font-mono font-medium text-[#342C50] dark:text-slate-200 tabular-nums">
                       {String(val)}
                     </span>
                   </div>
@@ -280,14 +280,14 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
       </div>
 
       {/* Personalized Educational Suggestions (Non-Diagnostic) */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 shadow-[0_2px_10px_rgba(52,44,80,0.04)] dark:shadow-none rounded-xl p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <BookOpen className="w-5 h-5 text-[#7661B5] dark:text-teal-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-[#342C50] dark:text-slate-100">
               Personalized Educational Suggestions
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#625B73] dark:text-slate-400 mt-0.5">
               Generated from your assessment&apos;s top SHAP feature attributions for educational
               preparation—correlation is not causation and this is not medical advice.
             </p>
@@ -298,12 +298,12 @@ export function ResultsPage({ record, disclaimer, onNavigate }: ResultsPageProps
           {educationalSuggestions.map((item) => (
             <div
               key={item.topic}
-              className="interactive-card bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-1.5"
+              className="interactive-card bg-[#F8F7FC] dark:bg-slate-800/50 border border-[#E7E2F0] dark:border-slate-700 rounded-lg p-4 space-y-1.5"
             >
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-semibold text-[#342C50] dark:text-slate-100">
                 {item.topic}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#625B73] dark:text-slate-400 leading-relaxed">
                 {item.guidance}
               </p>
             </div>

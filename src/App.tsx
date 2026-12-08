@@ -232,8 +232,8 @@ export default function App() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] flex items-center justify-center">
-        <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+      <div className="min-h-screen bg-[#F8F7FC] dark:bg-[#090d16] flex items-center justify-center">
+        <p className="text-sm text-[#625B73] dark:text-slate-300 font-medium">
           Loading HealthPredict AI...
         </p>
       </div>
@@ -260,8 +260,8 @@ export default function App() {
         <Suspense
           fallback={
             <div className="space-y-4" aria-busy="true">
-              <div className="h-24 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
-              <div className="h-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
+              <div className="h-24 bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 rounded-xl animate-pulse" />
+              <div className="h-64 bg-white dark:bg-slate-900 border border-[#E7E2F0] dark:border-slate-800 rounded-xl animate-pulse" />
             </div>
           }
         >
